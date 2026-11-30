@@ -1,0 +1,12 @@
+# 截图与临时文件
+.screenshots/
+*.tmp
+
+# 编辑器/工具生成的本地目录（保留项目文档）
+.trae/*
+!.trae/documents/
+
+# 系统与依赖缓存
+Thumbs.db
+.DS_Store
+node_modules/
