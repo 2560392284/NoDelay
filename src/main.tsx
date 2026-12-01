@@ -13,7 +13,7 @@ if (currentVersion !== SEED_VERSION) {
   localStorage.setItem('nodelay.seedVersion', SEED_VERSION)
 }
 
-seedIfEmpty()
+await seedIfEmpty()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -88,7 +88,10 @@ export function useTodayTodos(todayStr: string | undefined) {
 
 /** 全部待办，按完成状态分组 */
 export function useAllTodos() {
-  return useLiveQuery(() => db.todos.orderBy('done').toArray())
+  return useLiveQuery(async () => {
+    const todos = await db.todos.toArray()
+    return todos.sort((a, b) => Number(a.done) - Number(b.done))
+  })
 }
 
 // ========== 番茄钟 ==========

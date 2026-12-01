@@ -6,6 +6,7 @@ import Dexie, { type Table } from 'dexie'
 
 export interface Semester {
   id?: number
+  isSample?: boolean
   name: string
   /** YYYY-MM-DD 该学期第1周周一 */
   startDate: string
@@ -16,6 +17,7 @@ export interface Semester {
 
 export interface Course {
   id?: number
+  isSample?: boolean
   semesterId: number
   name: string
   teacher?: string
@@ -45,6 +47,7 @@ export interface CourseSession {
 
 export interface Todo {
   id?: number
+  isSample?: boolean
   courseId?: number
   title: string
   note?: string

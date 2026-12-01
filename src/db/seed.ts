@@ -1,10 +1,20 @@
 import { db } from './schema'
 
+const SAMPLE_SEED_DISABLED_KEY = 'nodelay.sampleSeedDisabled'
+
+export function disableSampleSeed() {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(SAMPLE_SEED_DISABLED_KEY, 'true')
+  }
+}
+
 /**
  * 首次启动（数据库为空时）填充示例数据
  * 幂等：有数据就跳过
  */
 export async function seedIfEmpty() {
+  if (typeof localStorage !== 'undefined' && localStorage.getItem(SAMPLE_SEED_DISABLED_KEY) === 'true') return
+
   const semesterCount = await db.semesters.count()
   if (semesterCount > 0) return
 
@@ -20,6 +30,7 @@ export async function seedIfEmpty() {
 
   // 创建默认学期
   const semesterId = await db.semesters.add({
+    isSample: true,
     name: '2026年春季学期',
     startDate,
     totalWeeks: 20,
@@ -37,6 +48,7 @@ export async function seedIfEmpty() {
 
   for (const c of sampleCourses) {
     const id = await db.courses.add({
+      isSample: true,
       semesterId,
       name: c.name,
       teacher: c.teacher,
@@ -74,6 +86,7 @@ export async function seedIfEmpty() {
 
   await db.todos.bulkAdd([
     {
+      isSample: true,
       courseId: courseIds[0],
       title: '完成第3章习题',
       scope: 'course',
@@ -83,6 +96,7 @@ export async function seedIfEmpty() {
       updatedAt: now,
     },
     {
+      isSample: true,
       title: '背英语单词 50 个',
       scope: 'daily',
       dueDate: todayStr,
