@@ -20,7 +20,7 @@ afterEach(() => vi.unstubAllGlobals())
 afterAll(() => db.close())
 
 describe('exportBackup', () => {
-  it('exports all five tables and preserves record ids', async () => {
+  it('exports all data tables and preserves record ids', async () => {
     await seedIfEmpty()
     const pomodoroId = await db.pomodoroSessions.add({
       startedAt: now,
@@ -30,6 +30,13 @@ describe('exportBackup', () => {
       completed: true,
       interrupted: false,
       createdAt: now,
+    })
+    const countdownId = await db.countdowns.add({
+      title: '期末考试',
+      date: '2026-12-20',
+      repeatYearly: false,
+      createdAt: now,
+      updatedAt: now,
     })
 
     const backup = JSON.parse(await exportBackup())
@@ -42,6 +49,8 @@ describe('exportBackup', () => {
     expect(backup.data.todos).toHaveLength(2)
     expect(backup.data.pomodoroSessions).toHaveLength(1)
     expect(backup.data.pomodoroSessions[0].id).toBe(pomodoroId)
+    expect(backup.data.countdowns).toHaveLength(1)
+    expect(backup.data.countdowns[0].id).toBe(countdownId)
 
     for (const table of Object.values(backup.data) as Array<Array<{ id: number }>>) {
       for (const record of table) {
@@ -74,6 +83,7 @@ describe('importBackup', () => {
     expect(await db.courseSessions.toArray()).toEqual(expected.courseSessions)
     expect(await db.todos.toArray()).toEqual(expected.todos)
     expect(await db.pomodoroSessions.toArray()).toEqual(expected.pomodoroSessions)
+    expect(await db.countdowns.toArray()).toEqual(expected.countdowns)
   })
 
   it('rejects a damaged backup without changing current data', async () => {
@@ -127,8 +137,15 @@ describe('importBackup', () => {
 })
 
 describe('clearAllData', () => {
-  it('clears all five data tables', async () => {
+  it('clears all data tables', async () => {
     await seedIfEmpty()
+    await db.countdowns.add({
+      title: '期末考试',
+      date: '2026-12-20',
+      repeatYearly: false,
+      createdAt: now,
+      updatedAt: now,
+    })
 
     await clearAllData()
 
@@ -137,6 +154,7 @@ describe('clearAllData', () => {
     expect(await db.courseSessions.count()).toBe(0)
     expect(await db.todos.count()).toBe(0)
     expect(await db.pomodoroSessions.count()).toBe(0)
+    expect(await db.countdowns.count()).toBe(0)
   })
 })
 

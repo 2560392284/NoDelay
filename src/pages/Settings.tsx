@@ -2,10 +2,13 @@ import { useRef, useState } from 'react'
 import {
   AlertCircle,
   CheckCircle2,
+  Clock,
   Database,
   Download,
   Eraser,
   Loader2,
+  Plus,
+  RotateCcw,
   ShieldCheck,
   Trash2,
   Upload,
@@ -13,6 +16,13 @@ import {
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { clearAllData, clearSampleData, exportBackup, importBackup } from '@/db/backup'
+import {
+  appendPeriod,
+  removePeriod,
+  resetPeriods,
+  setPeriods,
+  usePeriods,
+} from '@/lib/periods'
 
 type Action = 'import' | 'sample' | 'all'
 type BusyAction = Action | 'export' | null
@@ -42,9 +52,14 @@ const confirmationText: Record<Action, { title: string; description: string; con
 
 export default function Settings() {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const periods = usePeriods()
   const [busy, setBusy] = useState<BusyAction>(null)
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null)
+
+  function updatePeriodTime(period: number, patch: { start?: string; end?: string }) {
+    setPeriods(periods.map((p) => (p.period === period ? { ...p, ...patch } : p)))
+  }
 
   async function handleExport() {
     setBusy('export')
@@ -100,7 +115,71 @@ export default function Settings() {
   return (
     <div className="content-max">
       <h1 className="text-2xl font-bold mb-2">设置</h1>
-      <p className="text-[var(--text-muted)] text-sm mb-6">管理 NoDelay 保存在当前浏览器中的数据</p>
+      <p className="text-[var(--text-muted)] text-sm mb-6">管理节次时间与 NoDelay 保存在当前浏览器中的数据</p>
+
+      {/* 节次时间 */}
+      <section className="rounded-card border border-[var(--border)] bg-surface p-5 mb-4">
+        <div className="flex items-start gap-3 mb-5">
+          <div className="w-10 h-10 shrink-0 rounded-btn bg-[var(--accent-soft)] flex items-center justify-center">
+            <Clock size={20} className="text-[var(--accent)]" />
+          </div>
+          <div>
+            <h2 className="font-semibold text-[var(--text)]">节次时间</h2>
+            <p className="text-sm text-[var(--text-muted)] mt-1">
+              决定课表显示多少节以及每节的起止时间，所有课程共用同一套节次
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          {periods.map((p) => (
+            <div key={p.period} className="flex items-center gap-2">
+              <span className="w-14 shrink-0 text-[13px] text-[var(--text-muted)] tabular-nums">
+                第 {p.period} 节
+              </span>
+              <input
+                type="time"
+                value={p.start}
+                aria-label={`第 ${p.period} 节开始时间`}
+                onChange={(e) => {
+                  if (e.target.value) updatePeriodTime(p.period, { start: e.target.value })
+                }}
+                className="w-[104px] h-9 px-2 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[14px] tabular-nums"
+              />
+              <span className="text-[13px] text-[var(--text-faint)] shrink-0">至</span>
+              <input
+                type="time"
+                value={p.end}
+                aria-label={`第 ${p.period} 节结束时间`}
+                onChange={(e) => {
+                  if (e.target.value) updatePeriodTime(p.period, { end: e.target.value })
+                }}
+                className="w-[104px] h-9 px-2 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[14px] tabular-nums"
+              />
+              <button
+                type="button"
+                onClick={() => setPeriods(removePeriod(periods, p.period))}
+                disabled={periods.length <= 1}
+                aria-label={`删除第 ${p.period} 节`}
+                className="ml-auto w-8 h-8 shrink-0 rounded-btn flex items-center justify-center text-[var(--text-faint)] hover:text-[var(--danger)] hover:bg-[var(--surface-2)] disabled:opacity-30 transition-colors"
+              >
+                <Trash2 size={15} aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap gap-2 mt-4">
+          <Button variant="secondary" size="sm" onClick={() => setPeriods(appendPeriod(periods))} className="gap-1.5">
+            <Plus size={15} aria-hidden="true" />
+            添加一节
+          </Button>
+          <Button variant="ghost" size="sm" onClick={resetPeriods} className="gap-1.5">
+            <RotateCcw size={15} aria-hidden="true" />
+            恢复默认
+          </Button>
+        </div>
+      </section>
 
       <section className="rounded-card border border-[var(--border)] bg-surface p-5 mb-4">
         <div className="flex items-start gap-3 mb-5">

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { Course, CourseSession } from '@/db/schema'
-import { DEFAULT_PERIODS } from '@/lib/periods'
-import { getWeekDates, shortWeekday, parseDate, todayStr } from '@/lib/date'
+import { usePeriods } from '@/lib/periods'
+import { getWeekDates, weekdayName, parseDate, todayStr } from '@/lib/date'
 import { CourseCard } from '@/components/course/CourseCard'
 
 type SessionWithCourse = CourseSession & { course?: Course }
@@ -67,7 +67,8 @@ function layoutDay(list: SessionWithCourse[]): LaidOutSession[] {
 export default function TimetableGrid({ weekMonday, sessions, onSessionClick, isDesktop }: TimetableGridProps) {
   const weekDates = useMemo(() => getWeekDates(weekMonday), [weekMonday])
   const today = todayStr()
-  const totalPeriods = DEFAULT_PERIODS.length
+  const periods = usePeriods()
+  const totalPeriods = periods.length
 
   const byDay = useMemo(() => {
     const map = new Map<number, SessionWithCourse[]>()
@@ -86,26 +87,32 @@ export default function TimetableGrid({ weekMonday, sessions, onSessionClick, is
     return map
   }, [byDay])
 
-  const timeColWidth = isDesktop ? 48 : 40
-  const rowHeight = 48
+  const timeColWidth = isDesktop ? 52 : 42
+  const rowHeight = 56
 
   return (
     <div className={isDesktop ? '' : 'overflow-x-auto -mx-4 px-4'}>
       <div className={isDesktop ? '' : 'min-w-[620px]'}>
         {/* 表头 */}
-        <div className="grid gap-[2px] mb-1"
+        <div className="grid mb-1"
           style={{ gridTemplateColumns: `${timeColWidth}px repeat(7, 1fr)` }}>
           <div />
           {weekDates.map((dateStr) => {
             const isToday = dateStr === today
+            const d = parseDate(dateStr)
             return (
-              <div key={dateStr} className={[
-                'text-center py-1 text-[13px] font-semibold',
-                isToday ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]',
-              ].join(' ')}>
-                <div>{shortWeekday(dateStr)}</div>
-                <div className={['text-[11px] font-normal', isToday ? 'text-[var(--accent)]' : 'text-[var(--text-faint)]'].join(' ')}>
-                  {parseDate(dateStr).getDate()}
+              <div key={dateStr} className="text-center pb-1.5">
+                <div className={[
+                  'text-[15px] font-semibold leading-tight',
+                  isToday ? 'text-[var(--today)]' : 'text-[var(--text)]',
+                ].join(' ')}>
+                  {weekdayName(dateStr)}
+                </div>
+                <div className={[
+                  'text-[11px] tabular-nums leading-tight mt-0.5',
+                  isToday ? 'text-[var(--today)]' : 'text-[var(--text-faint)]',
+                ].join(' ')}>
+                  {d.getMonth() + 1}/{d.getDate()}
                 </div>
               </div>
             )
@@ -113,15 +120,19 @@ export default function TimetableGrid({ weekMonday, sessions, onSessionClick, is
         </div>
 
         {/* 主体 */}
-        <div className="grid gap-[2px]"
+        <div className="grid"
           style={{ gridTemplateColumns: `${timeColWidth}px repeat(7, 1fr)` }}>
           {/* 时间列 */}
           <div className="flex flex-col">
-            {DEFAULT_PERIODS.map((p) => (
+            {periods.map((p) => (
               <div key={p.period}
-                className="text-[11px] text-[var(--text-faint)] text-right pr-2 pt-0.5 tabular-nums leading-none"
+                className="text-center pt-1"
                 style={{ height: rowHeight }}>
-                {p.start.slice(0, 5)}
+                <div className="text-[14px] font-semibold text-[var(--text-muted)] leading-none">{p.period}</div>
+                <div className="text-[9px] text-[var(--text-faint)] tabular-nums leading-[1.35] mt-1">
+                  <div>{p.start}</div>
+                  <div>{p.end}</div>
+                </div>
               </div>
             ))}
           </div>
@@ -133,18 +144,19 @@ export default function TimetableGrid({ weekMonday, sessions, onSessionClick, is
             const layouts = dayLayouts.get(dayOfWeek) ?? []
 
             return (
-              <div key={dateStr} className={[
-                'relative rounded-block p-[2px]',
-                isToday ? 'bg-[var(--accent-soft)]' : '',
-              ].join(' ')}>
+              <div
+                key={dateStr}
+                className="relative rounded-block p-[2px] border-l border-[var(--grid-line)]"
+                style={isToday ? { backgroundColor: 'color-mix(in srgb, var(--today) 7%, transparent)' } : undefined}
+              >
                 {/* 背景行 */}
                 <div className="grid"
                   style={{
                     gridTemplateRows: `repeat(${totalPeriods}, ${rowHeight}px)`,
                   }}>
-                  {DEFAULT_PERIODS.map((p) => (
+                  {periods.map((p) => (
                     <div key={p.period}
-                      className="border-b border-[var(--border)] last:border-b-0"
+                      className="border-b border-[var(--grid-line)] last:border-b-0"
                     />
                   ))}
                 </div>
@@ -170,6 +182,7 @@ export default function TimetableGrid({ weekMonday, sessions, onSessionClick, is
                         <CourseCard
                           session={s}
                           course={s.course}
+                          highlight={isToday}
                           onClick={() => onSessionClick?.(s, s.course!)}
                         />
                       </div>

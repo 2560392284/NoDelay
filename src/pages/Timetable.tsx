@@ -1,10 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Plus, Pencil, Clock, MapPin, BookOpen, CalendarRange } from 'lucide-react'
+import { Plus, Clock, MapPin, BookOpen, CalendarRange, ChevronLeft, ChevronRight, User } from 'lucide-react'
 import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
-import { WeekSwitcher } from '@/components/timetable/WeekSwitcher'
 import { CourseEditor } from '@/components/course/CourseEditor'
-import { SessionEditor } from '@/components/course/SessionEditor'
 import { useSemester, useSessionsByWeek } from '@/db/repositories/queries'
 import { getMondayOf, prevWeekMonday, nextWeekMonday, getWeekNumber, formatDate } from '@/lib/date'
 import { usePlatform } from '@/hooks/usePlatform'
@@ -17,9 +15,7 @@ import type { Course, CourseSession } from '@/db/schema'
 type EditorState =
   | null
   | { kind: 'new-course' }
-  | { kind: 'new-session'; presetCourseId?: number; presetLocation?: string }
   | { kind: 'edit-course'; target: Course }
-  | { kind: 'edit-session'; target: CourseSession }
   | { kind: 'detail'; session: CourseSession; course: Course }
 
 export default function Timetable() {
@@ -35,6 +31,9 @@ export default function Timetable() {
   const weekStartStr = formatDate(weekMonday)
   const sessions = useSessionsByWeek(weekStartStr)
 
+  // 当前是否停在包含今天的这一周
+  const isCurrentWeek = weekMonday.getTime() === getMondayOf(new Date()).getTime()
+
   const weekNum = useMemo(() => {
     if (!semester) return 1
     return getWeekNumber(semester.startDate, weekMonday)
@@ -49,6 +48,8 @@ export default function Timetable() {
   return platform === 'desktop' ? (
     <TimetableDesktop
       weekMonday={weekMonday} sessions={sessions ?? []} weekNum={weekNum}
+      semesterName={semester.name}
+      isCurrentWeek={isCurrentWeek}
       totalWeeks={semester.totalWeeks} semesterId={semester.id!}
       onPrev={() => setWeekMonday((w) => prevWeekMonday(w))}
       onNext={() => setWeekMonday((w) => nextWeekMonday(w))}
@@ -59,6 +60,8 @@ export default function Timetable() {
   ) : (
     <TimetableMobile
       weekMonday={weekMonday} sessions={sessions ?? []} weekNum={weekNum}
+      semesterName={semester.name}
+      isCurrentWeek={isCurrentWeek}
       totalWeeks={semester.totalWeeks} semesterId={semester.id!}
       onPrev={() => setWeekMonday((w) => prevWeekMonday(w))}
       onNext={() => setWeekMonday((w) => nextWeekMonday(w))}
@@ -75,6 +78,8 @@ interface Props {
   weekMonday: Date
   sessions: any[]
   weekNum: number
+  semesterName: string
+  isCurrentWeek: boolean
   totalWeeks: number
   semesterId: number
   onPrev: () => void
@@ -85,23 +90,88 @@ interface Props {
   onSessionClick: (session: CourseSession, course: Course) => void
 }
 
-function TimetableMobile({ weekMonday, sessions, weekNum, totalWeeks, semesterId,
+// ========== 顶部栏 ==========
+
+function TimetableHeader({ semesterName, weekNum, totalWeeks, isCurrentWeek, onPrev, onNext, onJumpToday, onAddCourse }: {
+  semesterName: string
+  weekNum: number
+  totalWeeks: number
+  isCurrentWeek: boolean
+  onPrev: () => void
+  onNext: () => void
+  onJumpToday: () => void
+  onAddCourse: () => void
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 mb-3">
+      <div className="flex items-baseline gap-2 min-w-0">
+        <h1 className="text-[17px] lg:text-[20px] font-bold text-[var(--text)] truncate">{semesterName}</h1>
+        <button
+          type="button"
+          onClick={onJumpToday}
+          title="回到本周"
+          className="shrink-0 text-[13px] font-medium text-[var(--text-muted)] hover:text-[var(--accent)] tabular-nums transition-colors"
+        >
+          第 {weekNum} 周
+        </button>
+        {!isCurrentWeek && (
+          <button
+            type="button"
+            onClick={onJumpToday}
+            className="shrink-0 h-6 px-2 rounded-tag bg-[var(--accent-soft)] text-[12px] font-medium text-[var(--accent)] hover:opacity-80 transition-opacity"
+          >
+            今天
+          </button>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          onClick={onPrev}
+          aria-label="上一周"
+          className="w-9 h-9 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
+        >
+          <ChevronLeft size={18} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={onNext}
+          disabled={weekNum >= totalWeeks}
+          aria-label="下一周"
+          className="w-9 h-9 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-30 transition-colors"
+        >
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={onAddCourse}
+          aria-label="添加课程"
+          title="添加课程"
+          className="w-9 h-9 rounded-full bg-[var(--accent)] flex items-center justify-center text-[var(--surface)] hover:opacity-90 transition-opacity"
+        >
+          <Plus size={20} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function TimetableMobile({ weekMonday, sessions, weekNum, semesterName, isCurrentWeek, totalWeeks, semesterId,
   onPrev, onNext, onJumpToday, editorState, setEditorState, onSessionClick }: Props) {
   return (
     <div>
-      <WeekSwitcher weekNum={weekNum} semesterTotalWeeks={totalWeeks}
-        onPrev={onPrev} onNext={onNext} onJumpToToday={onJumpToday} />
+      <TimetableHeader
+        semesterName={semesterName}
+        weekNum={weekNum}
+        totalWeeks={totalWeeks}
+        isCurrentWeek={isCurrentWeek}
+        onPrev={onPrev}
+        onNext={onNext}
+        onJumpToday={onJumpToday}
+        onAddCourse={() => setEditorState({ kind: 'new-course' })}
+      />
       <TimetableGrid weekMonday={weekMonday} sessions={sessions} onSessionClick={onSessionClick} />
-      <div className="flex gap-2 mt-6">
-        <button onClick={() => setEditorState({ kind: 'new-course' })}
-          className="flex-1 h-11 rounded-btn bg-[var(--surface-2)] text-[var(--text)] font-medium hover:opacity-90 flex items-center justify-center gap-2">
-          <Plus size={18} /> 新建课程
-        </button>
-        <button onClick={() => setEditorState({ kind: 'new-session' })}
-          className="flex-1 h-11 rounded-btn bg-[var(--accent)] text-[var(--surface)] font-medium hover:opacity-90 flex items-center justify-center gap-2">
-          <Plus size={18} /> 添加时段
-        </button>
-      </div>
 
       <EditorStack editorState={editorState} setEditorState={setEditorState} semesterId={semesterId} totalWeeks={totalWeeks} />
     </div>
@@ -110,26 +180,24 @@ function TimetableMobile({ weekMonday, sessions, weekNum, totalWeeks, semesterId
 
 // ========== 桌面端 ==========
 
-function TimetableDesktop({ weekMonday, sessions, weekNum, totalWeeks, semesterId,
+function TimetableDesktop({ weekMonday, sessions, weekNum, semesterName, isCurrentWeek, totalWeeks, semesterId,
   onPrev, onNext, onJumpToday, editorState, setEditorState, onSessionClick }: Props) {
   return (
     <div className="space-y-4">
-      <WeekSwitcher weekNum={weekNum} semesterTotalWeeks={totalWeeks}
-        onPrev={onPrev} onNext={onNext} onJumpToToday={onJumpToday} />
+      <TimetableHeader
+        semesterName={semesterName}
+        weekNum={weekNum}
+        totalWeeks={totalWeeks}
+        isCurrentWeek={isCurrentWeek}
+        onPrev={onPrev}
+        onNext={onNext}
+        onJumpToday={onJumpToday}
+        onAddCourse={() => setEditorState({ kind: 'new-course' })}
+      />
       <div className="flex gap-6 items-start">
         {/* 主网格 */}
         <div className="flex-1 min-w-0">
           <TimetableGrid weekMonday={weekMonday} sessions={sessions} isDesktop onSessionClick={onSessionClick} />
-          <div className="flex gap-2 mt-5">
-            <button onClick={() => setEditorState({ kind: 'new-course' })}
-              className="h-10 px-4 rounded-btn bg-[var(--surface-2)] text-[var(--text)] font-medium hover:opacity-90 flex items-center gap-2">
-              <Plus size={16} /> 新建课程
-            </button>
-            <button onClick={() => setEditorState({ kind: 'new-session' })}
-              className="h-10 px-4 rounded-btn bg-[var(--accent)] text-[var(--surface)] font-medium hover:opacity-90 flex items-center gap-2">
-              <Plus size={16} /> 添加时段
-            </button>
-          </div>
         </div>
         {/* 右侧今日面板 */}
         <TodayPanel sessions={sessions} />
@@ -156,32 +224,13 @@ function EditorStack({ editorState, setEditorState, semesterId, totalWeeks }: St
 
   return (
     <>
-      {/* 新建/编辑 课程 */}
+      {/* 新建/编辑 课程（含该课程的全部时间段） */}
       <CourseEditor
         open={editorState?.kind === 'new-course' || editorState?.kind === 'edit-course'}
         onClose={() => setEditorState(null)}
         semesterId={semesterId}
-        editTarget={editorState?.kind === 'edit-course' ? editorState.target : null}
-        onSaved={(c) => {
-          // 新建成功 → 跳到新建时段并预选新课程（含默认地点）；编辑成功 → 关闭
-          if (editorState?.kind === 'new-course') {
-            setEditorState({ kind: 'new-session', presetCourseId: c.id, presetLocation: c.location })
-          } else {
-            setEditorState(null)
-          }
-        }}
-      />
-
-      {/* 新建/编辑 时段 */}
-      <SessionEditor
-        open={editorState?.kind === 'new-session' || editorState?.kind === 'edit-session'}
-        onClose={() => setEditorState(null)}
-        editTarget={editorState?.kind === 'edit-session' ? editorState.target : null}
-        presetCourseId={editorState?.kind === 'new-session' ? editorState.presetCourseId : undefined}
-        presetLocation={editorState?.kind === 'new-session' ? editorState.presetLocation : undefined}
         totalWeeks={totalWeeks}
-        onSaved={() => setEditorState(null)}
-        onJumpCreateCourse={() => setEditorState({ kind: 'new-course' })}
+        editTarget={editorState?.kind === 'edit-course' ? editorState.target : null}
       />
 
       {/* 详情弹窗（点击课程块打开） */}
@@ -191,8 +240,6 @@ function EditorStack({ editorState, setEditorState, semesterId, totalWeeks }: St
             session={detailCtx.session}
             course={detailCtx.course}
             onEditCourse={() => setEditorState({ kind: 'edit-course', target: detailCtx.course })}
-            onEditSession={() => setEditorState({ kind: 'edit-session', target: detailCtx.session })}
-            onClose={() => setEditorState(null)}
           />
         </Sheet>
       )}
@@ -205,13 +252,14 @@ interface DetailProps {
   session: CourseSession
   course: Course
   onEditCourse: () => void
-  onEditSession: () => void
-  onClose: () => void
 }
 
-function DetailContent({ session, course, onEditCourse, onEditSession }: DetailProps) {
+function DetailContent({ session, course, onEditCourse }: DetailProps) {
   const color = COURSE_COLORS[course.color] ?? COURSE_COLORS.moss
   const weekDayNames = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日']
+  // 教师与地点属于时段，旧数据回退到课程级
+  const teacher = session.teacher ?? course.teacher
+  const location = session.location ?? course.location
 
   return (
     <div className="space-y-4">
@@ -220,9 +268,6 @@ function DetailContent({ session, course, onEditCourse, onEditSession }: DetailP
         <div className="w-1.5 h-10 rounded-btn flex-shrink-0" style={{ backgroundColor: color }} />
         <div className="flex-1 min-w-0">
           <div className="text-[16px] font-bold truncate" style={{ color }}>{course.name}</div>
-          {course.teacher && (
-            <div className="text-[12px] text-[var(--text-muted)] mt-0.5">{course.teacher}</div>
-          )}
         </div>
       </div>
 
@@ -247,22 +292,26 @@ function DetailContent({ session, course, onEditCourse, onEditSession }: DetailP
             </span>
           </div>
         )}
-        {session.location && (
+        {teacher && (
           <div className="flex items-center gap-3 text-[13px]">
-            <MapPin size={16} className="text-[var(--text-faint)] flex-shrink-0" />
+            <User size={16} className="text-[var(--text-faint)] flex-shrink-0" aria-hidden="true" />
+            <span className="text-[var(--text-muted)] w-12">教师</span>
+            <span className="font-medium text-[var(--text)] truncate">{teacher}</span>
+          </div>
+        )}
+        {location && (
+          <div className="flex items-center gap-3 text-[13px]">
+            <MapPin size={16} className="text-[var(--text-faint)] flex-shrink-0" aria-hidden="true" />
             <span className="text-[var(--text-muted)] w-12">教室</span>
-            <span className="font-medium text-[var(--text)] truncate">{session.location}</span>
+            <span className="font-medium text-[var(--text)] truncate">{location}</span>
           </div>
         )}
       </div>
 
       {/* 操作按钮 */}
-      <div className="space-y-2 pt-1">
+      <div className="pt-1">
         <Button onClick={onEditCourse} className="w-full" variant="secondary">
-          <BookOpen size={16} /> 修改课程信息
-        </Button>
-        <Button onClick={onEditSession} className="w-full">
-          <Pencil size={16} /> 修改时段
+          <BookOpen size={16} /> 修改课程与时间
         </Button>
       </div>
     </div>

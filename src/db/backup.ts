@@ -1,6 +1,6 @@
 import { db } from './schema'
 import { disableSampleSeed } from './seed'
-import type { Course, CourseSession, PomodoroSession, Semester, Todo } from './schema'
+import type { Countdown, Course, CourseSession, PomodoroSession, Semester, Todo } from './schema'
 
 interface BackupData {
   semesters: Semester[]
@@ -8,6 +8,7 @@ interface BackupData {
   courseSessions: CourseSession[]
   todos: Todo[]
   pomodoroSessions: PomodoroSession[]
+  countdowns: Countdown[]
 }
 
 type FieldType = 'number' | 'string' | 'boolean' | 'number[]'
@@ -18,6 +19,7 @@ const requiredFields: Record<keyof BackupData, Record<string, FieldType>> = {
   courseSessions: { id: 'number', courseId: 'number', dayOfWeek: 'number', startPeriod: 'number', endPeriod: 'number', createdAt: 'string', updatedAt: 'string' },
   todos: { id: 'number', title: 'string', scope: 'string', priority: 'number', done: 'boolean', createdAt: 'string', updatedAt: 'string' },
   pomodoroSessions: { id: 'number', startedAt: 'string', plannedMinutes: 'number', mode: 'string', completed: 'boolean', interrupted: 'boolean', createdAt: 'string' },
+  countdowns: { id: 'number', title: 'string', date: 'string', repeatYearly: 'boolean', createdAt: 'string', updatedAt: 'string' },
 }
 
 const optionalFields: Record<keyof BackupData, Record<string, FieldType>> = {
@@ -26,6 +28,7 @@ const optionalFields: Record<keyof BackupData, Record<string, FieldType>> = {
   courseSessions: { weeks: 'number[]', location: 'string', teacher: 'string' },
   todos: { isSample: 'boolean', courseId: 'number', note: 'string', dueDate: 'string', dueAt: 'string', doneAt: 'string' },
   pomodoroSessions: { courseId: 'number', todoId: 'number', actualMinutes: 'number' },
+  countdowns: { isSample: 'boolean', note: 'string' },
 }
 
 function matchesType(value: unknown, type: FieldType) {
@@ -99,6 +102,8 @@ function parseBackup(json: string): BackupData {
   }
 
   const data = candidate.data as Record<string, unknown>
+  // countdowns 是后加的表，旧备份没有该字段时按空数组处理，保证向前兼容
+  if (data.countdowns === undefined) data.countdowns = []
   for (const table of Object.keys(requiredFields) as Array<keyof BackupData>) {
     const rows = data[table]
     if (!Array.isArray(rows)) throw new Error(`备份文件无效：缺少 ${table} 数据`)
@@ -122,31 +127,33 @@ function parseBackup(json: string): BackupData {
 }
 
 export async function exportBackup() {
-  const [semesters, courses, courseSessions, todos, pomodoroSessions] = await Promise.all([
+  const [semesters, courses, courseSessions, todos, pomodoroSessions, countdowns] = await Promise.all([
     db.semesters.toArray(),
     db.courses.toArray(),
     db.courseSessions.toArray(),
     db.todos.toArray(),
     db.pomodoroSessions.toArray(),
+    db.countdowns.toArray(),
   ])
 
   return JSON.stringify({
     version: 1,
     exportedAt: new Date().toISOString(),
-    data: { semesters, courses, courseSessions, todos, pomodoroSessions },
+    data: { semesters, courses, courseSessions, todos, pomodoroSessions, countdowns },
   }, null, 2)
 }
 
 export async function importBackup(json: string) {
-  const { semesters, courses, courseSessions, todos, pomodoroSessions } = parseBackup(json)
+  const { semesters, courses, courseSessions, todos, pomodoroSessions, countdowns } = parseBackup(json)
 
-  await db.transaction('rw', [db.semesters, db.courses, db.courseSessions, db.todos, db.pomodoroSessions], async () => {
+  await db.transaction('rw', [db.semesters, db.courses, db.courseSessions, db.todos, db.pomodoroSessions, db.countdowns], async () => {
     await Promise.all([
       db.semesters.clear(),
       db.courses.clear(),
       db.courseSessions.clear(),
       db.todos.clear(),
       db.pomodoroSessions.clear(),
+      db.countdowns.clear(),
     ])
     await Promise.all([
       db.semesters.bulkAdd(semesters),
@@ -154,19 +161,21 @@ export async function importBackup(json: string) {
       db.courseSessions.bulkAdd(courseSessions),
       db.todos.bulkAdd(todos),
       db.pomodoroSessions.bulkAdd(pomodoroSessions),
+      db.countdowns.bulkAdd(countdowns),
     ])
   })
   disableSampleSeed()
 }
 
 export async function clearAllData() {
-  await db.transaction('rw', [db.semesters, db.courses, db.courseSessions, db.todos, db.pomodoroSessions], async () => {
+  await db.transaction('rw', [db.semesters, db.courses, db.courseSessions, db.todos, db.pomodoroSessions, db.countdowns], async () => {
     await Promise.all([
       db.semesters.clear(),
       db.courses.clear(),
       db.courseSessions.clear(),
       db.todos.clear(),
       db.pomodoroSessions.clear(),
+      db.countdowns.clear(),
     ])
   })
   disableSampleSeed()

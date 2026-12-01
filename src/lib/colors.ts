@@ -49,6 +49,22 @@ export function courseBgDark(key: string): string {
   return hexWithAlpha(hex, 0.20)
 }
 
+/**
+ * 课程块实色背景
+ * 在课程色基础上压暗，保证块内白色文字有足够对比度
+ */
+export function courseFill(key: string): string {
+  const hex = COURSE_COLORS[key] ?? COURSE_COLORS.moss
+  return shadeHex(hex, 0.74)
+}
+
+function shadeHex(hex: string, factor: number): string {
+  const r = Math.round(parseInt(hex.slice(1, 3), 16) * factor)
+  const g = Math.round(parseInt(hex.slice(3, 5), 16) * factor)
+  const b = Math.round(parseInt(hex.slice(5, 7), 16) * factor)
+  return `rgb(${r}, ${g}, ${b})`
+}
+
 function hexWithAlpha(hex: string, alpha: number): string {
   const r = parseInt(hex.slice(1, 3), 16)
   const g = parseInt(hex.slice(3, 5), 16)

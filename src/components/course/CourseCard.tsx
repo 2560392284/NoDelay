@@ -1,47 +1,47 @@
-import { formatPeriodRange } from '@/lib/periods'
-import { COURSE_COLORS } from '@/lib/colors'
+import { courseFill } from '@/lib/colors'
 import type { Course, CourseSession } from '@/db/schema'
 
 interface CourseCardProps {
   session: CourseSession
   course: Course
   onClick?: () => void
+  /** 今天列高亮：用主题的 today 色描边 */
+  highlight?: boolean
 }
 
 /**
- * 网格里的课程块
- * 颜色应用：底色 12% 不透明 + 左侧 3px 实色条
- * 信息量随时长自适应：单节只显示课名，两节及以上显示课名 + 时间 + 地点
+ * 课表里的课程块
+ * 实色底 + 白色文字，信息量随块高自适应：
+ *   1 节只显示课名，2 节加教室和教师
+ * 教师与地点优先取当前时段的设置，旧数据回退到课程级
  */
-export function CourseCard({ session, course, onClick }: CourseCardProps) {
-  const color = COURSE_COLORS[course.color] ?? COURSE_COLORS.moss
-  const timeText = formatPeriodRange(session.startPeriod, session.endPeriod)
+export function CourseCard({ session, course, onClick, highlight }: CourseCardProps) {
+  const bg = courseFill(course.color)
   const span = session.endPeriod - session.startPeriod + 1
+  const location = session.location ?? course.location
+  const teacher = session.teacher ?? course.teacher
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className="w-full h-full text-left rounded-block px-1.5 py-1 border border-transparent overflow-hidden hover:opacity-95 transition-opacity active:scale-[0.98]"
+      className="w-full h-full text-left rounded-block px-1.5 py-1.5 border border-white/10 overflow-hidden transition-opacity hover:opacity-90 active:scale-[0.98]"
       style={{
-        backgroundColor: `${color}1f`, // 12% ≈ 31/256
-        borderLeft: `3px solid ${color}`,
+        backgroundColor: bg,
+        boxShadow: highlight ? '0 0 0 2px var(--today)' : undefined,
       }}
     >
-      <div
-        className="text-[12px] font-semibold leading-[1.25] break-words"
-        style={{ color }}
-      >
+      <div className="text-[12px] font-semibold leading-[1.2] break-words text-white">
         {course.name}
       </div>
-      {span >= 2 && (
-        <div className="text-[10px] text-[var(--text-muted)] mt-0.5 tabular-nums truncate">
-          {timeText}
+      {span >= 2 && location && (
+        <div className="text-[10px] leading-[1.3] mt-0.5 break-words text-white/75">
+          {location}
         </div>
       )}
-      {span >= 2 && session.location && (
-        <div className="text-[10px] text-[var(--text-faint)] truncate">
-          {session.location}
+      {span >= 2 && teacher && (
+        <div className="text-[10px] leading-[1.3] mt-0.5 break-words text-white/60">
+          {teacher}
         </div>
       )}
     </button>

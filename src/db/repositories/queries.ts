@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../schema'
+import { parseDate } from '../../lib/date'
 
 // ========== 学期 ==========
 
@@ -121,13 +122,19 @@ export function useRecentPomodoro(days = 7) {
 export function useTodayPomodoro(todayStr: string | undefined) {
   return useLiveQuery(async () => {
     if (!todayStr) return []
-    const tomorrow = new Date(todayStr)
-    tomorrow.setDate(tomorrow.getDate() + 1)
-    const cutoff = new Date(todayStr).toISOString()
-    const upper = tomorrow.toISOString()
+    // startedAt 存的是 UTC ISO 字符串，所以边界要用本地零点换算成 ISO 再比较
+    const start = parseDate(todayStr)
+    const end = new Date(start)
+    end.setDate(end.getDate() + 1)
     return db.pomodoroSessions
       .where('startedAt')
-      .between(cutoff, upper)
+      .between(start.toISOString(), end.toISOString())
       .toArray()
   }, [todayStr])
+}
+
+// ========== 倒数日 ==========
+
+export function useCountdowns() {
+  return useLiveQuery(() => db.countdowns.toArray())
 }

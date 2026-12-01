@@ -35,6 +35,7 @@ export function TodoEditor({
 
   const titleId = useId()
   const dueDateId = useId()
+  const dueTimeId = useId()
   const courseSelectId = useId()
   const noteId = useId()
 
@@ -43,6 +44,7 @@ export function TodoEditor({
   const [scope, setScope] = useState<'course' | 'daily'>('daily')
   const [courseId, setCourseId] = useState<number | ''>('')
   const [dueDate, setDueDate] = useState('')
+  const [dueTime, setDueTime] = useState('')
   const [priority, setPriority] = useState<0 | 1 | 2>(0)
   const [saving, setSaving] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -56,6 +58,7 @@ export function TodoEditor({
       setScope(todo.scope)
       setCourseId(todo.courseId ?? '')
       setDueDate(todo.dueDate ?? '')
+      setDueTime(todo.dueAt ?? '')
       setPriority(todo.priority)
     } else {
       setTitle('')
@@ -63,6 +66,7 @@ export function TodoEditor({
       setScope('daily')
       setCourseId(defaultCourseId ?? '')
       setDueDate(defaultDueDate ?? '')
+      setDueTime('')
       setPriority(0)
     }
   }, [open, todo, defaultCourseId, defaultDueDate])
@@ -77,6 +81,8 @@ export function TodoEditor({
       scope,
       courseId: scope === 'course' && courseId ? (courseId as number) : undefined,
       dueDate: scope === 'daily' && dueDate ? dueDate : undefined,
+      // 时刻依赖日期才有意义，没选日期就清空
+      dueAt: scope === 'daily' && dueDate && dueTime ? dueTime : undefined,
       priority,
       done: todo?.done ?? false,
       doneAt: todo?.doneAt,
@@ -192,18 +198,41 @@ export function TodoEditor({
 
           {/* 条件字段 */}
           {scope === 'daily' && (
-            <div>
-              <label htmlFor={dueDateId} className="block text-[13px] font-semibold text-[var(--text-muted)] mb-1.5">
-                截止日期
-              </label>
-              <input
-                id={dueDateId}
-                name="dueDate"
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="w-full h-11 px-3 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[15px]"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor={dueDateId} className="block text-[13px] font-semibold text-[var(--text-muted)] mb-1.5">
+                  截止日期
+                </label>
+                <input
+                  id={dueDateId}
+                  name="dueDate"
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => {
+                    setDueDate(e.target.value)
+                    if (!e.target.value) setDueTime('')
+                  }}
+                  className="w-full h-11 px-3 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[15px]"
+                />
+              </div>
+              <div>
+                <label htmlFor={dueTimeId} className="block text-[13px] font-semibold text-[var(--text-muted)] mb-1.5">
+                  时刻（可选）
+                </label>
+                <input
+                  id={dueTimeId}
+                  name="dueTime"
+                  type="time"
+                  step={300}
+                  value={dueTime}
+                  disabled={!dueDate}
+                  onChange={(e) => setDueTime(e.target.value)}
+                  className="w-full h-11 px-3 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[15px] disabled:opacity-50"
+                />
+                <p className="text-[11px] text-[var(--text-faint)] mt-1">
+                  {dueDate ? '填了时刻后会显示在计划页时间轴上' : '先选日期再填时刻'}
+                </p>
+              </div>
             </div>
           )}
           {scope === 'course' && (

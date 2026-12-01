@@ -47,6 +47,10 @@
   --accent: #3F6B58;
   --accent-soft: #E9F0EC;
   --danger: #B4544A;
+  /* 课表「今天」的高亮色，独立于语义色 */
+  --today: #C85A32;
+  /* 课表网格线，比普通边框略深，便于分辨节次 */
+  --grid-line: #D9D5CB;
 
   /* 动效变量 */
   --ease-btn: cubic-bezier(.2, 0, 0, 1);
@@ -102,6 +106,8 @@
   --accent: #7BAE97;
   --accent-soft: #22302A;
   --danger: #D98274;
+  --today: #EE8256;
+  --grid-line: #3A3A40;
   --mode-short: #8FAAC4;
   --mode-long: #A796BC;
 }
@@ -161,6 +167,8 @@ body {
     --accent: #7BAE97;
     --accent-soft: #22302A;
     --danger: #D98274;
+    --today: #EE8256;
+    --grid-line: #3A3A40;
     --mode-short: #8FAAC4;
     --mode-long: #A796BC;
   }

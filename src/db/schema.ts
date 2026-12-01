@@ -79,6 +79,19 @@ export interface PomodoroSession {
   createdAt: string
 }
 
+export interface Countdown {
+  id?: number
+  isSample?: boolean
+  title: string
+  /** YYYY-MM-DD；repeatYearly 时只取月和日 */
+  date: string
+  note?: string
+  /** 生日、纪念日这类每年重复的事件 */
+  repeatYearly: boolean
+  createdAt: string
+  updatedAt: string
+}
+
 // ========== Dexie 数据库 ==========
 
 export class NoDelayDB extends Dexie {
@@ -87,6 +100,7 @@ export class NoDelayDB extends Dexie {
   courseSessions!: Table<CourseSession, number>
   todos!: Table<Todo, number>
   pomodoroSessions!: Table<PomodoroSession, number>
+  countdowns!: Table<Countdown, number>
 
   constructor() {
     super('nodelay')
@@ -96,6 +110,10 @@ export class NoDelayDB extends Dexie {
       courseSessions: '++id, courseId, dayOfWeek, [courseId+dayOfWeek]',
       todos: '++id, courseId, scope, dueDate, done, updatedAt',
       pomodoroSessions: '++id, courseId, todoId, startedAt, completed',
+    })
+    // v2 新增倒数日，旧数据自动保留
+    this.version(2).stores({
+      countdowns: '++id, date, repeatYearly',
     })
   }
 }
