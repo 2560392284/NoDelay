@@ -1,0 +1,121 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../schema'
+
+// ========== 学期 ==========
+
+export function useSemester() {
+  return useLiveQuery(() => db.semesters.orderBy('id').last())
+}
+
+// ========== 课程 ==========
+
+export function useCourses() {
+  return useLiveQuery(() => db.courses.orderBy('name').toArray())
+}
+
+export function useCourse(id: number | undefined) {
+  return useLiveQuery(() => (id ? db.courses.get(id) : undefined), [id])
+}
+
+// ========== 上课时段 ==========
+
+/** 某周（周一起始的7天）的全部时段 */
+export function useSessionsByWeek(startDate: string | undefined) {
+  return useLiveQuery(async () => {
+    if (!startDate) return []
+    // MVP 简化：先拉出所有 sessions + 课程，前端过滤
+    const [sessions, courses] = await Promise.all([
+      db.courseSessions.toArray(),
+      db.courses.toArray(),
+    ])
+    const courseMap = new Map(courses.map((c) => [c.id, c]))
+    // 计算当前是第几周
+    const semester = await db.semesters.orderBy('id').last()
+    if (!semester) return []
+
+    const weekStart = new Date(startDate)
+    const semesterStart = new Date(semester.startDate)
+    const weekNum = Math.floor(
+      (weekStart.getTime() - semesterStart.getTime()) / (7 * 86400000)
+    ) + 1
+
+    return sessions
+      .map((s) => ({ ...s, course: courseMap.get(s.courseId) }))
+      .filter((s) => {
+        if (!s.course) return false
+        if (s.course.weekMode === 'everyWeek') return true
+        if (s.course.weekMode === 'byWeeks' && s.weeks) {
+          return s.weeks.includes(weekNum)
+        }
+        return true
+      })
+  }, [startDate])
+}
+
+/** 某课程的全部时段 */
+export function useSessionsByCourse(courseId: number | undefined) {
+  return useLiveQuery(
+    () => (courseId ? db.courseSessions.where('courseId').equals(courseId).toArray() : []),
+    [courseId]
+  )
+}
+
+// ========== 待办 ==========
+
+/** 今日聚合：dueDate=today + scope=weekly weekday=today + 逾期未完成 */
+export function useTodayTodos(todayStr: string | undefined) {
+  return useLiveQuery(async () => {
+    if (!todayStr) return []
+    const all = await db.todos.toArray()
+    return all
+      .filter((t) => {
+        if (t.done) return false
+        // daily：今天或逾期的
+        if (t.scope === 'daily' && t.dueDate && t.dueDate <= todayStr) return true
+        // course：归属课程的待办，无具体日期
+        if (t.scope === 'course') return true
+        return false
+      })
+      .sort((a, b) => {
+        // course 待办在前，daily 按日期升序
+        if (a.scope !== b.scope) return a.scope === 'course' ? -1 : 1
+        const da = a.dueDate ?? '9999'
+        const db2 = b.dueDate ?? '9999'
+        return da.localeCompare(db2)
+      })
+  }, [todayStr])
+}
+
+/** 全部待办，按完成状态分组 */
+export function useAllTodos() {
+  return useLiveQuery(() => db.todos.orderBy('done').toArray())
+}
+
+// ========== 番茄钟 ==========
+
+export function useRecentPomodoro(days = 7) {
+  return useLiveQuery(async () => {
+    const cutoff = new Date()
+    cutoff.setDate(cutoff.getDate() - days)
+    const cutoffStr = cutoff.toISOString()
+    return db.pomodoroSessions
+      .where('startedAt')
+      .above(cutoffStr)
+      .reverse()
+      .toArray()
+  }, [days])
+}
+
+export function useTodayPomodoro(todayStr: string | undefined) {
+  return useLiveQuery(async () => {
+    if (!todayStr) return []
+    const tomorrow = new Date(todayStr)
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    const cutoff = new Date(todayStr).toISOString()
+    const upper = tomorrow.toISOString()
+    return db.pomodoroSessions
+      .where('startedAt')
+      .between(cutoff, upper)
+      .toArray()
+  }, [todayStr])
+}

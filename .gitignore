@@ -1,12 +1,33 @@
-# 截图与临时文件
-.screenshots/
-*.tmp
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
 
-# 编辑器/工具生成的本地目录（保留项目文档）
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# 项目本地目录（工具缓存、截图）
+.screenshots/
 .trae/*
 !.trae/documents/
-
-# 系统与依赖缓存
+.trae-html-share-packages/
+.npm-cache/
+*.tmp
 Thumbs.db
-.DS_Store
-node_modules/

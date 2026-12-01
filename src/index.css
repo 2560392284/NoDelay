@@ -1,0 +1,188 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tailwind v4 断点声明 */
+@theme {
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+}
+
+/* ========== 设计 Token ========== */
+
+:root {
+  /* 色彩 — 浅色模式 */
+  --bg: #FBFAF7;
+  --surface: #FFFFFF;
+  --surface-2: #F4F3EF;
+  --border: #E8E6E0;
+  --text: #1B1B18;
+  --text-muted: #6E6C65;
+  --text-faint: #A3A199;
+  --accent: #3F6B58;
+  --accent-soft: #E9F0EC;
+  --danger: #B4544A;
+
+  /* 动效变量 */
+  --ease-btn: cubic-bezier(.2, 0, 0, 1);
+  --ease-sheet: cubic-bezier(.32, .72, 0, 1);
+  --dur-btn: 120ms;
+  --dur-checked: 240ms;
+  --dur-page: 180ms;
+  --dur-sheet: 260ms;
+
+  /* 间距（供少数需要用 CSS 变量的场景） */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* 圆角 */
+  --radius-card: 16px;
+  --radius-btn: 12px;
+  --radius-input: 12px;
+  --radius-tag: 999px;
+  --radius-block: 10px;
+
+  /* 阴影（两级） */
+  --shadow-none: none;
+  --shadow-float: 0 8px 32px rgba(0, 0, 0, .10);
+
+  /* 字体层级 */
+  --text-title: 24px;
+  --text-section-label: 13px;
+  --text-card-title: 16px;
+  --text-body: 15px;
+  --text-caption: 13px;
+  --text-timer: 56px;
+}
+
+[data-theme="dark"] {
+  --bg: #141416;
+  --surface: #1C1C1F;
+  --surface-2: #242428;
+  --border: #2C2C31;
+  --text: #EDEDEA;
+  --text-muted: #9A988F;
+  --text-faint: #6B6A64;
+  --accent: #7BAE97;
+  --accent-soft: #22302A;
+  --danger: #D98274;
+}
+
+/* ========== 全局基础样式 ========== */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: -apple-system, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+  font-size: var(--text-body);
+  line-height: 1.65;
+}
+
+/* 尊重系统深色模式（当未显式设置 data-theme 时） */
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --bg: #141416;
+    --surface: #1C1C1F;
+    --surface-2: #242428;
+    --border: #2C2C31;
+    --text: #EDEDEA;
+    --text-muted: #9A988F;
+    --text-faint: #6B6A64;
+    --accent: #7BAE97;
+    --accent-soft: #22302A;
+    --danger: #D98274;
+  }
+}
+
+/* ========== 动画 Keyframes ========== */
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.015); }
+}
+
+/* ========== 辅助工具类 ========== */
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 减少动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 焦点可见性（全局） */
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 安全区适配 */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* 桌面端内容区最大宽度 */
+.content-max {
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* iOS 输入框不自动缩放 */
+input, textarea, select {
+  font-size: 16px;
+}

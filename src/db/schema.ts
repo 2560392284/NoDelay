@@ -1,0 +1,98 @@
+import Dexie, { type Table } from 'dexie'
+
+// ========== 类型定义 ==========
+// 注意：自增主键 id 在 add() 时不传，所以接口里标为可选；
+// 但查询出来的对象一定有 id，使用时可视为必填。
+
+export interface Semester {
+  id?: number
+  name: string
+  /** YYYY-MM-DD 该学期第1周周一 */
+  startDate: string
+  totalWeeks: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Course {
+  id?: number
+  semesterId: number
+  name: string
+  teacher?: string
+  /** 预设色板 key：moss/fog/clay/lotus/mustard/brick/slate/apricot */
+  color: string
+  /** MVP 先只做 everyWeek；byWeeks 后续扩展 */
+  weekMode: 'everyWeek' | 'byWeeks'
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CourseSession {
+  id?: number
+  courseId: number
+  /** 1=周一 ... 7=周日 */
+  dayOfWeek: number
+  /** 节次 1..12 */
+  startPeriod: number
+  endPeriod: number
+  /** weekMode='byWeeks' 时生效，everyWeek 忽略 */
+  weeks?: number[]
+  location?: string
+  teacher?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Todo {
+  id?: number
+  courseId?: number
+  title: string
+  note?: string
+  /** daily=指定日期；course=归属课程（无具体日期） */
+  scope: 'course' | 'daily'
+  /** scope='daily' 时必填，YYYY-MM-DD */
+  dueDate?: string
+  /** 可选，带时刻的截止时间 */
+  dueAt?: string
+  priority: 0 | 1 | 2
+  done: boolean
+  doneAt?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PomodoroSession {
+  id?: number
+  courseId?: number
+  todoId?: number
+  startedAt: string
+  plannedMinutes: number
+  actualMinutes?: number
+  mode: 'focus' | 'shortBreak' | 'longBreak'
+  completed: boolean
+  interrupted: boolean
+  createdAt: string
+}
+
+// ========== Dexie 数据库 ==========
+
+export class NoDelayDB extends Dexie {
+  semesters!: Table<Semester, number>
+  courses!: Table<Course, number>
+  courseSessions!: Table<CourseSession, number>
+  todos!: Table<Todo, number>
+  pomodoroSessions!: Table<PomodoroSession, number>
+
+  constructor() {
+    super('nodelay')
+    this.version(1).stores({
+      semesters: '++id, semesterId',
+      courses: '++id, semesterId, name',
+      courseSessions: '++id, courseId, dayOfWeek, [courseId+dayOfWeek]',
+      todos: '++id, courseId, scope, dueDate, done, updatedAt',
+      pomodoroSessions: '++id, courseId, todoId, startedAt, completed',
+    })
+  }
+}
+
+export const db = new NoDelayDB()
