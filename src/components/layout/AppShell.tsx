@@ -1,6 +1,7 @@
-import { Outlet, NavLink } from 'react-router-dom'
+import { Outlet, NavLink, Link, useLocation } from 'react-router-dom'
 import {
   CalendarDays,
+  CalendarCheck2,
   Timer,
   Target,
   MoreHorizontal,
@@ -15,7 +16,7 @@ import {
 // 移动端底部 5 个 Tab
 const mobileTabs = [
   { to: '/today', label: '今日', Icon: CalendarDays },
-  { to: '/planner', label: '计划', Icon: CalendarDays },
+  { to: '/planner', label: '计划', Icon: CalendarCheck2 },
   { to: '/focus', label: '专注', Icon: Timer },
   { to: '/goals', label: '目标', Icon: Target },
   { to: '/more', label: '更多', Icon: MoreHorizontal },
@@ -29,7 +30,7 @@ const desktopSections = [
       { to: '/today', label: '今日', Icon: CalendarDays },
       { to: '/timetable', label: '课表', Icon: LayoutGrid },
       { to: '/todos', label: '待办', Icon: CheckSquare },
-      { to: '/planner', label: '计划', Icon: CalendarDays },
+      { to: '/planner', label: '计划', Icon: CalendarCheck2 },
     ],
   },
   {
@@ -76,23 +77,40 @@ function NavItem({
         ].join(' ')
       }
     >
-      <Icon size={20} strokeWidth={1.8} />
+      <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
       <span>{label}</span>
     </NavLink>
   )
 }
 
 export function AppShell() {
+  const { pathname } = useLocation()
+  // 课表需要更宽的画布，列表类页面保持窄栏更易读
+  const isWideLayout = pathname.startsWith('/timetable')
+
   return (
     <div className="min-h-[100dvh] bg-bg text-[var(--text)]">
+      {/* 键盘用户跳到主内容 */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-btn focus:bg-surface focus:text-[var(--accent)] focus:shadow-[var(--shadow-float)]"
+      >
+        跳到主要内容
+      </a>
+
       {/* 桌面端侧边栏（>=1024px 显示） */}
       <aside className="hidden lg:flex fixed top-0 left-0 bottom-0 w-[220px] border-r border-[var(--border)] bg-surface flex-col py-5 px-3 z-40">
         {/* Logo */}
         <div className="px-3 pb-6">
-          <span className="text-lg font-bold text-[var(--accent)]">NoDelay</span>
+          <Link
+            to="/today"
+            className="text-lg font-bold text-[var(--accent)] rounded-btn focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+          >
+            NoDelay
+          </Link>
         </div>
 
-        <nav className="flex-1 overflow-y-auto">
+        <nav className="flex-1 overflow-y-auto overscroll-contain" aria-label="主导航">
           {desktopSections.map((section, idx) => (
             <div key={idx} className="mb-4">
               {section.title && (
@@ -111,8 +129,13 @@ export function AppShell() {
       </aside>
 
       {/* 主内容区 */}
-      <main className="lg:ml-[220px] pb-20 lg:pb-0 min-h-[100dvh]">
-        <div className="px-4 py-4 lg:px-6 lg:py-6 lg:max-w-[720px] lg:mx-auto animate-[fadeInUp_180ms_var(--ease-btn)]">
+      <main id="main-content" className="lg:ml-[220px] pb-20 lg:pb-0 min-h-[100dvh]">
+        <div
+          className={[
+            'px-4 py-4 lg:px-6 lg:py-6 lg:mx-auto animate-[fadeInUp_180ms_var(--ease-btn)]',
+            isWideLayout ? 'lg:max-w-[1180px]' : 'lg:max-w-[720px]',
+          ].join(' ')}
+        >
           <Outlet />
         </div>
       </main>
@@ -120,6 +143,7 @@ export function AppShell() {
       {/* 移动端底部 Tab 栏 */}
       <nav
         className="lg:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe"
+        aria-label="底部导航"
         style={{
           background: 'color-mix(in srgb, var(--surface) 88%, transparent)',
           backdropFilter: 'blur(12px)',
@@ -142,7 +166,12 @@ export function AppShell() {
             >
               {({ isActive }) => (
                 <>
-                  <Icon size={22} strokeWidth={isActive ? 2 : 1.5} fill={isActive ? 'currentColor' : 'none'} />
+                  <Icon
+                    size={22}
+                    strokeWidth={isActive ? 2 : 1.5}
+                    fill={isActive ? 'currentColor' : 'none'}
+                    aria-hidden="true"
+                  />
                   <span className="text-[11px] font-medium">{label}</span>
                 </>
               )}

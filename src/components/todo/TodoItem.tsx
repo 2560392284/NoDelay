@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, Pencil } from 'lucide-react'
 import type { Todo, Course } from '@/db/schema'
 import { db } from '@/db/schema'
@@ -10,12 +10,20 @@ interface TodoItemProps {
   onEdit?: () => void
 }
 
+const PRIORITY_LABEL = ['低优先级', '中优先级', '高优先级']
+
 export function TodoItem({ todo, course, onToggle, onEdit }: TodoItemProps) {
-  const [localDone, setLocalDone] = useState(todo.done)
+  // 乐观状态：写入后立即反馈，等父级数据回流再让位给真实值
+  const [optimistic, setOptimistic] = useState<boolean | null>(null)
+  const done = optimistic ?? todo.done
+
+  useEffect(() => {
+    setOptimistic(null)
+  }, [todo.done])
 
   async function handleToggle() {
-    const next = !localDone
-    setLocalDone(next) // 乐观更新
+    const next = !done
+    setOptimistic(next)
     const now = new Date().toISOString()
     await db.todos.update(todo.id!, {
       done: next,
@@ -39,30 +47,33 @@ export function TodoItem({ todo, course, onToggle, onEdit }: TodoItemProps) {
   return (
     <div
       className={[
-        'group flex items-center gap-3 px-3 py-3 rounded-btn transition-opacity',
+        'group flex items-center gap-3 px-3 py-3',
         todo.done ? 'opacity-60' : '',
       ].join(' ')}
     >
       {/* 勾选圆圈 */}
       <button
+        type="button"
+        role="checkbox"
+        aria-checked={done}
+        aria-label={`${todo.title}（${done ? '已完成' : '未完成'}）`}
         onClick={handleToggle}
         className={[
-          'flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-checked',
-          localDone
+          'flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-[background-color,border-color,transform] duration-checked',
+          done
             ? 'bg-[var(--accent)] border-[var(--accent)] scale-100'
             : 'border-[var(--border)] hover:border-[var(--accent)]',
         ].join(' ')}
-        aria-label={localDone ? '标记为未完成' : '标记为已完成'}
       >
-        {localDone && <Check size={12} className="text-[var(--surface)]" strokeWidth={3} />}
+        {done && <Check size={12} className="text-[var(--surface)]" strokeWidth={3} aria-hidden="true" />}
       </button>
 
       {/* 内容 */}
       <div className="flex-1 min-w-0">
         <div
           className={[
-            'text-[15px] transition-all duration-checked',
-            localDone ? 'line-through text-[var(--text-faint)]' : 'text-[var(--text)]',
+            'text-[15px] transition-colors duration-checked break-words',
+            done ? 'line-through text-[var(--text-faint)]' : 'text-[var(--text)]',
           ].join(' ')}
         >
           {todo.title}
@@ -77,19 +88,20 @@ export function TodoItem({ todo, course, onToggle, onEdit }: TodoItemProps) {
               {isOverdue && ' 已逾期'}
             </span>
           )}
-          <span className={priorityColor}>
-            {'●'.repeat(todo.priority + 1)}
+          <span className={priorityColor} aria-label={PRIORITY_LABEL[todo.priority]}>
+            <span aria-hidden="true">{'●'.repeat(todo.priority + 1)}</span>
           </span>
         </div>
       </div>
 
       {/* 编辑按钮 */}
       <button
+        type="button"
         onClick={onEdit}
-        className="w-8 h-8 rounded-btn flex items-center justify-center text-[var(--text-faint)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
-        aria-label="编辑待办"
+        className="w-9 h-9 flex-shrink-0 rounded-btn flex items-center justify-center text-[var(--text-faint)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
+        aria-label={`编辑待办：${todo.title}`}
       >
-        <Pencil size={14} />
+        <Pencil size={14} aria-hidden="true" />
       </button>
     </div>
   )

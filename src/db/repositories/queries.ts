@@ -40,11 +40,20 @@ export function useSessionsByWeek(startDate: string | undefined) {
     ) + 1
 
     return sessions
-      .map((s) => ({ ...s, course: courseMap.get(s.courseId) }))
+      .map((s) => {
+        const course = courseMap.get(s.courseId)
+        return {
+          ...s,
+          // 时段没单独填地点时，回退到课程默认地点
+          location: s.location ?? course?.location,
+          course,
+        }
+      })
       .filter((s) => {
         if (!s.course) return false
-        if (s.course.weekMode === 'everyWeek') return true
-        if (s.course.weekMode === 'byWeeks' && s.weeks) {
+        // 时段自身设了周次范围就按它过滤；未设置则每周都上
+        if (s.weeks && s.weeks.length > 0) return s.weeks.includes(weekNum)
+        if (s.course.weekMode === 'byWeeks' && s.weeks && s.weeks.length > 0) {
           return s.weeks.includes(weekNum)
         }
         return true

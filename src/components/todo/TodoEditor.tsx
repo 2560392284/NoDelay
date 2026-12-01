@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useCourses } from '@/db/repositories/queries'
 import { db, type Todo } from '@/db/schema'
+import { usePlatform } from '@/hooks/usePlatform'
 
 interface TodoEditorProps {
   open: boolean
@@ -26,9 +28,15 @@ export function TodoEditor({
   defaultCourseId,
   defaultDueDate,
 }: TodoEditorProps) {
+  const platform = usePlatform()
   const courses = useCourses()
 
   const isEdit = !!todo
+
+  const titleId = useId()
+  const dueDateId = useId()
+  const courseSelectId = useId()
+  const noteId = useId()
 
   const [title, setTitle] = useState('')
   const [note, setNote] = useState('')
@@ -37,6 +45,7 @@ export function TodoEditor({
   const [dueDate, setDueDate] = useState('')
   const [priority, setPriority] = useState<0 | 1 | 2>(0)
   const [saving, setSaving] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   // Sheet 打开时填充/重置表单
   useEffect(() => {
@@ -74,161 +83,206 @@ export function TodoEditor({
       createdAt: todo?.createdAt ?? now,
       updatedAt: now,
     }
-    if (todo?.id) {
-      await db.todos.update(todo.id, data)
-    } else {
-      await db.todos.add(data)
+    try {
+      if (todo?.id) {
+        await db.todos.update(todo.id, data)
+      } else {
+        await db.todos.add(data)
+      }
+    } finally {
+      setSaving(false)
+      onClose()
     }
-    setSaving(false)
-    onClose()
   }
 
   async function handleDelete() {
     if (!todo?.id) return
     await db.todos.delete(todo.id)
+    setConfirmOpen(false)
     onClose()
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={isEdit ? '编辑待办' : '新建待办'}>
-      <div className="space-y-4">
-        {/* 标题 */}
-        <div>
-          <label className="block text-[13px] font-semibold text-[var(--text-muted)] mb-1.5">
-            标题
-          </label>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="如：完成高数第3章习题"
-            className="w-full h-11 px-3 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[15px]"
-            autoFocus
-          />
-        </div>
-
-        {/* 范围 */}
-        <div>
-          <label className="block text-[13px] font-semibold text-[var(--text-muted)] mb-2">
-            范围
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              onClick={() => setScope('daily')}
-              className={[
-                'h-10 rounded-btn text-[14px] font-medium transition-colors',
-                scope === 'daily'
-                  ? 'bg-[var(--accent)] text-[var(--surface)]'
-                  : 'bg-[var(--surface-2)] text-[var(--text-muted)]',
-              ].join(' ')}
+    <>
+      <Sheet
+        open={open}
+        onClose={onClose}
+        title={isEdit ? '编辑待办' : '新建待办'}
+        footer={
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              onClick={onClose}
+              className="flex-shrink-0"
             >
-              每日待办
-            </button>
-            <button
-              onClick={() => setScope('course')}
-              className={[
-                'h-10 rounded-btn text-[14px] font-medium transition-colors',
-                scope === 'course'
-                  ? 'bg-[var(--accent)] text-[var(--surface)]'
-                  : 'bg-[var(--surface-2)] text-[var(--text-muted)]',
-              ].join(' ')}
+              取消
+            </Button>
+            {isEdit && (
+              <Button
+                variant="danger"
+                size="md"
+                onClick={() => setConfirmOpen(true)}
+                className="flex-shrink-0"
+              >
+                删除
+              </Button>
+            )}
+            <Button
+              onClick={handleSave}
+              disabled={!title.trim() || saving}
+              className="flex-1"
             >
-              归属课程
-            </button>
+              {saving ? '保存中…' : '保存'}
+            </Button>
           </div>
-        </div>
-
-        {/* 条件字段 */}
-        {scope === 'daily' && (
+        }
+      >
+        <div className="space-y-4">
+          {/* 标题 */}
           <div>
-            <label className="block text-[13px] font-semibold text-[var(--text-muted)] mb-1.5">
-              截止日期
+            <label htmlFor={titleId} className="block text-[13px] font-semibold text-[var(--text-muted)] mb-1.5">
+              标题
             </label>
             <input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
+              id={titleId}
+              name="todoTitle"
+              autoComplete="off"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="如：完成高数第3章习题…"
               className="w-full h-11 px-3 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[15px]"
+              autoFocus={platform === 'desktop'}
             />
           </div>
-        )}
-        {scope === 'course' && (
-          <div>
-            <label className="block text-[13px] font-semibold text-[var(--text-muted)] mb-1.5">
-              选择课程
-            </label>
-            <select
-              value={courseId}
-              onChange={(e) => setCourseId(e.target.value ? Number(e.target.value) : '')}
-              className="w-full h-11 px-3 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[15px] appearance-none"
-            >
-              <option value="">未选择</option>
-              {courses?.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
 
-        {/* 优先级 */}
-        <div>
-          <label className="block text-[13px] font-semibold text-[var(--text-muted)] mb-2">
-            优先级
-          </label>
-          <div className="grid grid-cols-3 gap-2">
-            {PRIORITIES.map((p) => (
+          {/* 范围 */}
+          <div>
+            <span className="block text-[13px] font-semibold text-[var(--text-muted)] mb-2">
+              范围
+            </span>
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label="待办范围">
               <button
-                key={p.v}
-                onClick={() => setPriority(p.v)}
+                type="button"
+                onClick={() => setScope('daily')}
+                aria-pressed={scope === 'daily'}
                 className={[
-                  'h-9 rounded-btn text-[13px] font-medium transition-colors',
-                  priority === p.v
+                  'h-10 rounded-btn text-[14px] font-medium transition-colors',
+                  scope === 'daily'
                     ? 'bg-[var(--accent)] text-[var(--surface)]'
                     : 'bg-[var(--surface-2)] text-[var(--text-muted)]',
                 ].join(' ')}
               >
-                {p.label}
+                每日待办
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => setScope('course')}
+                aria-pressed={scope === 'course'}
+                className={[
+                  'h-10 rounded-btn text-[14px] font-medium transition-colors',
+                  scope === 'course'
+                    ? 'bg-[var(--accent)] text-[var(--surface)]'
+                    : 'bg-[var(--surface-2)] text-[var(--text-muted)]',
+                ].join(' ')}
+              >
+                归属课程
+              </button>
+            </div>
           </div>
-        </div>
 
-        {/* 备注 */}
-        <div>
-          <label className="block text-[13px] font-semibold text-[var(--text-muted)] mb-1.5">
-            备注（可选）
-          </label>
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            rows={2}
-            placeholder="补充说明..."
-            className="w-full px-3 py-2 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[15px] resize-none"
-          />
-        </div>
-
-        {/* 按钮 */}
-        <div className="flex gap-2 pt-2">
-          {isEdit && (
-            <Button
-              variant="danger"
-              size="md"
-              onClick={handleDelete}
-              className="flex-shrink-0"
-            >
-              删除
-            </Button>
+          {/* 条件字段 */}
+          {scope === 'daily' && (
+            <div>
+              <label htmlFor={dueDateId} className="block text-[13px] font-semibold text-[var(--text-muted)] mb-1.5">
+                截止日期
+              </label>
+              <input
+                id={dueDateId}
+                name="dueDate"
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="w-full h-11 px-3 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[15px]"
+              />
+            </div>
           )}
-          <Button
-            onClick={handleSave}
-            disabled={!title.trim() || saving}
-            className="flex-1"
-          >
-            {saving ? '保存中...' : '保存'}
-          </Button>
+          {scope === 'course' && (
+            <div>
+              <label htmlFor={courseSelectId} className="block text-[13px] font-semibold text-[var(--text-muted)] mb-1.5">
+                选择课程
+              </label>
+              <select
+                id={courseSelectId}
+                name="todoCourseId"
+                value={courseId}
+                onChange={(e) => setCourseId(e.target.value ? Number(e.target.value) : '')}
+                className="w-full h-11 px-3 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[15px] appearance-none"
+              >
+                <option value="">未选择</option>
+                {courses?.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* 优先级 */}
+          <div>
+            <span className="block text-[13px] font-semibold text-[var(--text-muted)] mb-2">
+              优先级
+            </span>
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="优先级">
+              {PRIORITIES.map((p) => (
+                <button
+                  key={p.v}
+                  type="button"
+                  onClick={() => setPriority(p.v)}
+                  aria-pressed={priority === p.v}
+                  aria-label={`${p.label}优先级`}
+                  className={[
+                    'h-9 rounded-btn text-[13px] font-medium transition-colors',
+                    priority === p.v
+                      ? 'bg-[var(--accent)] text-[var(--surface)]'
+                      : 'bg-[var(--surface-2)] text-[var(--text-muted)]',
+                  ].join(' ')}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 备注 */}
+          <div>
+            <label htmlFor={noteId} className="block text-[13px] font-semibold text-[var(--text-muted)] mb-1.5">
+              备注（可选）
+            </label>
+            <textarea
+              id={noteId}
+              name="todoNote"
+              autoComplete="off"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={2}
+              placeholder="补充说明…"
+              className="w-full px-3 py-2 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[15px] resize-none"
+            />
+          </div>
+
         </div>
-      </div>
-    </Sheet>
+      </Sheet>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="删除这条待办？"
+        description="删除后无法恢复。"
+        confirmLabel="删除"
+        danger
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </>
   )
 }

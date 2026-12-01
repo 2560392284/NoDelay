@@ -1,6 +1,4 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
 /* Tailwind v4 断点声明 */
 @theme {
@@ -9,11 +7,35 @@
   --breakpoint-lg: 1024px;
   --breakpoint-xl: 1280px;
   --breakpoint-2xl: 1536px;
+
+  /* 语义色：映射到下方 :root 的运行时可切换变量，深色模式自动生效 */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+
+  /* 圆角令牌 */
+  --radius-card: 16px;
+  --radius-btn: 12px;
+  --radius-input: 12px;
+  --radius-tag: 999px;
+  --radius-block: 10px;
+
+  /* 动效时长令牌 */
+  --duration-btn: 120ms;
+  --duration-checked: 240ms;
 }
 
 /* ========== 设计 Token ========== */
 
 :root {
+  /* 让原生滚动条、表单控件跟随主题 */
+  color-scheme: light;
+
   /* 色彩 — 浅色模式 */
   --bg: #FBFAF7;
   --surface: #FFFFFF;
@@ -61,9 +83,15 @@
   --text-body: 15px;
   --text-caption: 13px;
   --text-timer: 56px;
+
+  /* 番茄钟模式色（深浅色各自可读） */
+  --mode-focus: var(--accent);
+  --mode-short: #56738D;
+  --mode-long: #7A6A90;
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: #141416;
   --surface: #1C1C1F;
   --surface-2: #242428;
@@ -74,6 +102,8 @@
   --accent: #7BAE97;
   --accent-soft: #22302A;
   --danger: #D98274;
+  --mode-short: #8FAAC4;
+  --mode-long: #A796BC;
 }
 
 /* ========== 全局基础样式 ========== */
@@ -88,6 +118,25 @@ html {
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* 精细指针设备禁用页面橡皮筋，触屏保留下拉刷新 */
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+/* 触控元素消除双击缩放 300ms 延迟 */
+button,
+a,
+[role="button"],
+input[type="checkbox"],
+input[type="radio"] {
+  touch-action: manipulation;
 }
 
 body {
@@ -101,6 +150,7 @@ body {
 /* 尊重系统深色模式（当未显式设置 data-theme 时） */
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #141416;
     --surface: #1C1C1F;
     --surface-2: #242428;
@@ -111,6 +161,8 @@ body {
     --accent: #7BAE97;
     --accent-soft: #22302A;
     --danger: #D98274;
+    --mode-short: #8FAAC4;
+    --mode-long: #A796BC;
   }
 }
 
@@ -182,7 +234,11 @@ body {
   margin-right: auto;
 }
 
-/* iOS 输入框不自动缩放 */
-input, textarea, select {
-  font-size: 16px;
+/* iOS 输入框不自动缩放：仅在触屏设备强制 16px，避免覆盖桌面端 15px 排版 */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }

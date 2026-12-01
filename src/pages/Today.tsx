@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useTodayTodos, useCourses, useSessionsByWeek } from '@/db/repositories/queries'
-import { getMondayOf, todayStr, weekdayName } from '@/lib/date'
+import { getMondayOf, todayStr, parseDate } from '@/lib/date'
 import { formatPeriodRange } from '@/lib/periods'
 import { COURSE_COLORS } from '@/lib/colors'
 import { TodoItem } from '@/components/todo/TodoItem'
 import { TodoEditor } from '@/components/todo/TodoEditor'
 import { usePlatform } from '@/hooks/usePlatform'
+import type { Todo } from '@/db/schema'
+
+type TodoEditorMode = null | { kind: 'new' } | { kind: 'edit'; target: Todo }
 
 export default function Today() {
   const platform = usePlatform()
@@ -15,7 +18,7 @@ export default function Today() {
   const todos = useTodayTodos(today)
   const weekMonday = useMemo(() => getMondayOf(new Date()), [])
   const sessions = useSessionsByWeek(formatDate(weekMonday))
-  const [editorOpen, setEditorOpen] = useState(false)
+  const [editorMode, setEditorMode] = useState<TodoEditorMode>(null)
 
   // 共享逻辑
   const courseMap = useMemo(() => {
@@ -34,17 +37,13 @@ export default function Today() {
   const progress = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0
   const greeting = getGreeting()
 
+  const openNew = () => setEditorMode({ kind: 'new' })
+  const openEdit = (t: Todo) => setEditorMode({ kind: 'edit', target: t })
+  const closeEditor = () => setEditorMode(null)
+
   const shared = {
-    courseMap,
-    todaySessions,
-    todos,
-    doneCount,
-    totalCount,
-    progress,
-    greeting,
-    today,
-    setEditorOpen,
-    editorOpen,
+    courseMap, todaySessions, todos, doneCount, totalCount, progress, greeting, today,
+    openNew, openEdit, editorMode, closeEditor,
   }
 
   return platform === 'desktop' ? <TodayDesktop {...shared} /> : <TodayMobile {...shared} />
@@ -61,34 +60,40 @@ interface TodayMobileProps {
   progress: number
   greeting: string
   today: string
-  setEditorOpen: (v: boolean) => void
-  editorOpen: boolean
+  openNew: () => void
+  openEdit: (t: Todo) => void
+  editorMode: TodoEditorMode
+  closeEditor: () => void
 }
 
 function TodayMobile({
-  courseMap, todaySessions, todos, doneCount, totalCount, progress, greeting, today, setEditorOpen, editorOpen,
+  courseMap, todaySessions, todos, doneCount, totalCount, progress, greeting, today,
+  openNew, openEdit, editorMode, closeEditor,
 }: TodayMobileProps) {
   const R = 28
   const C = 2 * Math.PI * R
   const strokeDashoffset = C - (progress / 100) * C
+  const editorOpen = editorMode !== null
+  const editTarget = editorMode?.kind === 'edit' ? editorMode.target : undefined
 
   return (
     <div className="space-y-6">
       {/* 问候 + 日期 + 进度 */}
       <div className="flex items-center gap-4">
         <div className="flex-1 min-w-0">
-          <div className="text-[13px] text-[var(--text-muted)]">{weekdayName(today)} · {today}</div>
+          <div className="text-[13px] text-[var(--text-muted)]">{formatDateLabel(today)}</div>
           <h1 className="text-[22px] font-bold text-[var(--text)] mt-0.5 truncate">{greeting}</h1>
         </div>
         {totalCount > 0 && (
           <div className="relative w-16 h-16 flex-shrink-0">
-            <svg width={64} height={64} className="-rotate-90">
+            <svg width={64} height={64} className="-rotate-90" role="img"
+              aria-label={`今日待办完成进度 ${progress}%，${doneCount} / ${totalCount}`}>
               <circle cx={32} cy={32} r={R} stroke="var(--surface-2)" strokeWidth={6} fill="none" />
               <circle cx={32} cy={32} r={R} stroke="var(--accent)" strokeWidth={6} fill="none"
                 strokeLinecap="round" strokeDasharray={C} strokeDashoffset={strokeDashoffset}
-                className="transition-all duration-500" />
+                className="transition-[stroke-dashoffset] duration-500" />
             </svg>
-            <div className="absolute inset-0 flex items-center justify-center text-[14px] font-bold text-[var(--text)] tabular-nums">
+            <div className="absolute inset-0 flex items-center justify-center text-[14px] font-bold text-[var(--text)] tabular-nums" aria-hidden="true">
               {doneCount}/{totalCount}
             </div>
           </div>
@@ -97,9 +102,9 @@ function TodayMobile({
 
       <CourseListMobile todaySessions={todaySessions} courseMap={courseMap} />
 
-      <TodoSectionMobile todos={todos} courseMap={courseMap} setEditorOpen={setEditorOpen} />
+      <TodoSectionMobile todos={todos} courseMap={courseMap} openNew={openNew} openEdit={openEdit} />
 
-      <TodoEditor open={editorOpen} onClose={() => setEditorOpen(false)} defaultDueDate={today} />
+      <TodoEditor open={editorOpen} onClose={closeEditor} todo={editTarget} defaultDueDate={today} />
     </div>
   )
 }
@@ -137,12 +142,12 @@ function CourseListMobile({ todaySessions, courseMap }: { todaySessions: any[]; 
   )
 }
 
-function TodoSectionMobile({ todos, courseMap, setEditorOpen }: { todos: any[] | undefined; courseMap: Map<number, any>; setEditorOpen: (v: boolean) => void }) {
+function TodoSectionMobile({ todos, courseMap, openNew, openEdit }: { todos: any[] | undefined; courseMap: Map<number, any>; openNew: () => void; openEdit: (t: Todo) => void }) {
   return (
     <section>
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-[13px] font-semibold tracking-[0.04em] text-[var(--text-muted)] uppercase">今日待办</h2>
-        <button onClick={() => setEditorOpen(true)}
+        <button onClick={openNew}
           className="h-7 px-2.5 rounded-btn text-[12px] text-[var(--accent)] font-medium hover:bg-[var(--accent-soft)] transition-colors flex items-center gap-1">
           <Plus size={14} /> 新建
         </button>
@@ -154,7 +159,9 @@ function TodoSectionMobile({ todos, courseMap, setEditorOpen }: { todos: any[] |
       ) : (
         <div className="rounded-card bg-surface border border-[var(--border)] divide-y divide-[var(--border)]">
           {todos.map((t) => (
-            <TodoItem key={t.id} todo={t} course={t.courseId ? courseMap.get(t.courseId) : undefined} />
+            <TodoItem key={t.id} todo={t}
+              course={t.courseId ? courseMap.get(t.courseId) : undefined}
+              onEdit={() => openEdit(t)} />
           ))}
         </div>
       )}
@@ -173,59 +180,64 @@ interface TodayDesktopProps {
   progress: number
   greeting: string
   today: string
-  setEditorOpen: (v: boolean) => void
-  editorOpen: boolean
+  openNew: () => void
+  openEdit: (t: Todo) => void
+  editorMode: TodoEditorMode
+  closeEditor: () => void
 }
 
 function TodayDesktop({
-  courseMap, todaySessions, todos, doneCount, totalCount, progress, greeting, today, setEditorOpen, editorOpen,
+  courseMap, todaySessions, todos, doneCount, totalCount, progress, greeting, today,
+  openNew, openEdit, editorMode, closeEditor,
 }: TodayDesktopProps) {
   const R = 36
   const C = 2 * Math.PI * R
   const strokeDashoffset = C - (progress / 100) * C
+  const editorOpen = editorMode !== null
+  const editTarget = editorMode?.kind === 'edit' ? editorMode.target : undefined
 
   return (
-    <div className="space-y-5">
-      {/* 顶部：问候 + 大号进度环 */}
-      <div className="flex items-center gap-6">
-        <div className="flex-1 min-w-0">
-          <div className="text-[13px] text-[var(--text-muted)]">{weekdayName(today)} · {today}</div>
-          <h1 className="text-[28px] font-bold text-[var(--text)] mt-1">{greeting}</h1>
+    <>
+      <div className="space-y-5">
+        {/* 顶部：问候 + 大号进度环 */}
+        <div className="flex items-center gap-6">
+          <div className="flex-1 min-w-0">
+            <div className="text-[13px] text-[var(--text-muted)]">{formatDateLabel(today)}</div>
+            <h1 className="text-[28px] font-bold text-[var(--text)] mt-1">{greeting}</h1>
+            {totalCount > 0 && (
+              <div className="text-[13px] text-[var(--accent)] mt-1 tabular-nums">
+                今日进度 {progress}% · {doneCount}/{totalCount}
+              </div>
+            )}
+          </div>
           {totalCount > 0 && (
-            <div className="text-[13px] text-[var(--accent)] mt-1 tabular-nums">
-              今日进度 {progress}% · {doneCount}/{totalCount}
+            <div className="relative w-20 h-20 flex-shrink-0">
+              <svg width={80} height={80} className="-rotate-90" role="img"
+                aria-label={`今日待办完成进度 ${progress}%，${doneCount} / ${totalCount}`}>
+                <circle cx={40} cy={40} r={R} stroke="var(--surface-2)" strokeWidth={6} fill="none" />
+                <circle cx={40} cy={40} r={R} stroke="var(--accent)" strokeWidth={6} fill="none"
+                  strokeLinecap="round" strokeDasharray={C} strokeDashoffset={strokeDashoffset}
+                  className="transition-[stroke-dashoffset] duration-500" />
+              </svg>
+              <div className="absolute inset-0 flex items-center justify-center text-[18px] font-bold text-[var(--text)] tabular-nums" aria-hidden="true">
+                {doneCount}/{totalCount}
+              </div>
             </div>
           )}
         </div>
-        {totalCount > 0 && (
-          <div className="relative w-20 h-20 flex-shrink-0">
-            <svg width={80} height={80} className="-rotate-90">
-              <circle cx={40} cy={40} r={R} stroke="var(--surface-2)" strokeWidth={6} fill="none" />
-              <circle cx={40} cy={40} r={R} stroke="var(--accent)" strokeWidth={6} fill="none"
-                strokeLinecap="round" strokeDasharray={C} strokeDashoffset={strokeDashoffset}
-                className="transition-all duration-500" />
-            </svg>
-            <div className="absolute inset-0 flex items-center justify-center text-[18px] font-bold text-[var(--text)] tabular-nums">
-              {doneCount}/{totalCount}
-            </div>
-          </div>
-        )}
-      </div>
 
-      {/* 2 列网格 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {/* 左列：今日课程 + 番茄入口 */}
-        <div className="space-y-5">
+        {/* 2 列网格 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {/* 左列：今日课程 */}
           <CourseListDesktop todaySessions={todaySessions} courseMap={courseMap} />
-          <FocusEntryDesktop />
-        </div>
 
-        {/* 右列：今日待办（卡片网格） */}
-        <TodoSectionDesktop todos={todos} courseMap={courseMap} setEditorOpen={setEditorOpen} />
+          {/* 右列：今日待办（卡片网格） */}
+          <TodoSectionDesktop todos={todos} courseMap={courseMap} openNew={openNew} openEdit={openEdit} />
+        </div>
       </div>
 
-      <TodoEditor open={editorOpen} onClose={() => setEditorOpen(false)} defaultDueDate={today} />
-    </div>
+      <TodoEditor open={editorOpen} onClose={closeEditor} todo={editTarget} defaultDueDate={today} />
+    </>
   )
 }
 
@@ -262,21 +274,12 @@ function CourseListDesktop({ todaySessions, courseMap }: { todaySessions: any[];
   )
 }
 
-function FocusEntryDesktop() {
-  return (
-    <a href="/focus" className="block rounded-card bg-[var(--accent-soft)] border border-[var(--accent)]/20 p-4 hover:opacity-90 transition-opacity">
-      <div className="text-[13px] font-semibold text-[var(--accent)] mb-1">番茄专注</div>
-      <div className="text-[14px] text-[var(--text)]">开始 25 分钟专注</div>
-    </a>
-  )
-}
-
-function TodoSectionDesktop({ todos, courseMap, setEditorOpen }: { todos: any[] | undefined; courseMap: Map<number, any>; setEditorOpen: (v: boolean) => void }) {
+function TodoSectionDesktop({ todos, courseMap, openNew, openEdit }: { todos: any[] | undefined; courseMap: Map<number, any>; openNew: () => void; openEdit: (t: Todo) => void }) {
   return (
     <div className="rounded-card bg-surface border border-[var(--border)] p-4">
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-[13px] font-semibold tracking-[0.04em] text-[var(--text-muted)] uppercase">今日待办</h2>
-        <button onClick={() => setEditorOpen(true)}
+        <button onClick={openNew}
           className="h-7 px-2.5 rounded-btn text-[12px] text-[var(--accent)] font-medium hover:bg-[var(--accent-soft)] transition-colors flex items-center gap-1">
           <Plus size={14} /> 新建
         </button>
@@ -288,7 +291,9 @@ function TodoSectionDesktop({ todos, courseMap, setEditorOpen }: { todos: any[] 
       ) : (
         <div className="space-y-1">
           {todos.map((t) => (
-            <TodoItem key={t.id} todo={t} course={t.courseId ? courseMap.get(t.courseId) : undefined} />
+            <TodoItem key={t.id} todo={t}
+              course={t.courseId ? courseMap.get(t.courseId) : undefined}
+              onEdit={() => openEdit(t)} />
           ))}
         </div>
       )}
@@ -313,4 +318,13 @@ function formatDate(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, '0')
   const day = String(d.getDate()).padStart(2, '0')
   return `${y}-${m}-${day}`
+}
+
+/** YYYY-MM-DD → 「12月1日 周一」 */
+function formatDateLabel(dateStr: string): string {
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+  }).format(parseDate(dateStr))
 }

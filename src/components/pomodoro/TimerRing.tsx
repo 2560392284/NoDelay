@@ -1,4 +1,4 @@
-import { useTimerStore, MODE_COLORS } from '@/stores/useTimerStore'
+import { useTimerStore, MODE_COLORS, MODE_MINUTES } from '@/stores/useTimerStore'
 
 interface TimerRingProps {
   size?: number
@@ -7,7 +7,7 @@ interface TimerRingProps {
 /**
  * 番茄钟大环
  * 运行时 ±1.5% 呼吸动画（通过 scale 实现）
- * 中心显示剩余时间（56px / 300 / tabular-nums）
+ * 中心显示剩余时间（56px / tabular-nums）
  */
 export function TimerRing({ size = 240 }: TimerRingProps) {
   const remainingSec = useTimerStore((s) => s.remainingSec)
@@ -18,7 +18,8 @@ export function TimerRing({ size = 240 }: TimerRingProps) {
   const seconds = remainingSec % 60
   const timeStr = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 
-  const totalSec = 25 * 60 // MVP 简化，按最大时长算进度
+  // 按当前模式的完整时长算进度，短休/长休不再沿用 25 分钟
+  const totalSec = MODE_MINUTES[mode] * 60
   const progress = totalSec > 0 ? 1 - remainingSec / totalSec : 0
 
   // 圆参数
@@ -31,10 +32,17 @@ export function TimerRing({ size = 240 }: TimerRingProps) {
   const breathing = status === 'running'
 
   return (
-    <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
+    <div
+      className="relative flex items-center justify-center"
+      style={{ width: size, height: size }}
+      role="timer"
+      aria-live="off"
+      aria-label={`${modeLabel(mode)}剩余 ${minutes} 分 ${seconds} 秒`}
+    >
       <svg
         width={size}
         height={size}
+        aria-hidden="true"
         className={breathing ? 'animate-[breathe_4s_ease-in-out_infinite]' : ''}
       >
         {/* 底环 */}
@@ -67,6 +75,7 @@ export function TimerRing({ size = 240 }: TimerRingProps) {
         <span
           className="font-light tabular-nums text-[56px] leading-none"
           style={{ color }}
+          aria-hidden="true"
         >
           {timeStr}
         </span>

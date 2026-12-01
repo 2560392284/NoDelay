@@ -11,6 +11,7 @@ import {
   Upload,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { clearAllData, clearSampleData, exportBackup, importBackup } from '@/db/backup'
 
 type Action = 'import' | 'sample' | 'all'
@@ -53,7 +54,7 @@ export default function Settings() {
       const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
       const link = document.createElement('a')
       link.href = url
-      link.download = `nodelay-backup-${new Date().toLocaleDateString('sv-SE')}.json`
+      link.download = `nodelay-backup-${new Date().toISOString().slice(0, 10)}.json`
       link.click()
       URL.revokeObjectURL(url)
       setNotice({ error: false, text: '备份文件已导出，请妥善保存。' })
@@ -163,28 +164,29 @@ export default function Settings() {
       </section>
 
       {notice && (
-        <div className={`mt-4 flex items-start gap-2 rounded-card border px-4 py-3 text-sm ${notice.error ? 'border-[var(--danger)] text-[var(--danger)]' : 'border-[var(--accent)] text-[var(--accent)]'}`} role="status">
-          {notice.error ? <AlertCircle size={18} className="shrink-0 mt-0.5" /> : <CheckCircle2 size={18} className="shrink-0 mt-0.5" />}
+        <div
+          className={`mt-4 flex items-start gap-2 rounded-card border px-4 py-3 text-sm ${notice.error ? 'border-[var(--danger)] text-[var(--danger)]' : 'border-[var(--accent)] text-[var(--accent)]'}`}
+          role={notice.error ? 'alert' : 'status'}
+        >
+          {notice.error
+            ? <AlertCircle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
+            : <CheckCircle2 size={18} className="shrink-0 mt-0.5" aria-hidden="true" />}
           <span>{notice.text}</span>
         </div>
       )}
 
-      {dialog && (
-        <div className="fixed z-50 flex items-center justify-center px-5" style={{ inset: 0 }} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-description">
-          <div className="absolute bg-black/30 animate-[fadeIn_200ms_ease-out]" style={{ inset: 0 }} />
-          <div className="relative w-full max-w-sm rounded-card bg-surface p-5 shadow-[var(--shadow-float)] animate-[fadeInUp_180ms_ease-out]">
-            <h2 id="confirm-title" className="text-lg font-semibold text-[var(--text)]">{dialog.title}</h2>
-            <p id="confirm-description" className="text-sm text-[var(--text-muted)] mt-2 mb-5">{dialog.description}</p>
-            <div className="grid grid-cols-2 gap-3">
-              <Button variant="secondary" onClick={() => setConfirmation(null)} disabled={busy !== null} autoFocus>取消</Button>
-              <Button variant={confirmation?.action === 'sample' ? 'primary' : 'danger'} onClick={handleConfirm} disabled={busy !== null} className="gap-2">
-                {busy && <Loader2 size={18} className="animate-spin" />}
-                {busy ? '正在处理…' : dialog.confirm}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!confirmation}
+        title={dialog?.title ?? ''}
+        description={dialog?.description}
+        confirmLabel={dialog?.confirm}
+        cancelLabel="取消"
+        danger={confirmation?.action !== 'sample'}
+        busy={busy !== null}
+        busyLabel="正在处理…"
+        onConfirm={handleConfirm}
+        onCancel={() => setConfirmation(null)}
+      />
     </div>
   )
 }

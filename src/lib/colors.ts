@@ -19,6 +19,18 @@ export const COURSE_COLORS: Record<string, string> = {
 
 export const COURSE_COLOR_KEYS = Object.keys(COURSE_COLORS)
 
+/** 色板 key → 可读名称（用于无障碍标签） */
+export const COURSE_COLOR_LABELS: Record<string, string> = {
+  moss: '苔绿',
+  fog: '雾蓝',
+  clay: '陶土',
+  lotus: '藕紫',
+  mustard: '芥黄',
+  brick: '砖粉',
+  slate: '青灰',
+  apricot: '杏橙',
+}
+
 /** 随机取一个课程色 */
 export function randomCourseColor(): string {
   const keys = COURSE_COLOR_KEYS

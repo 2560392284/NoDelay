@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Play, Pause, Square, RotateCcw } from 'lucide-react'
 import { TimerRing } from '@/components/pomodoro/TimerRing'
 import { Button } from '@/components/ui/Button'
@@ -25,6 +25,7 @@ export default function Focus() {
   const tick = useTimerStore((s) => s.tick)
   const todayPomodoros = useTodayPomodoro(todayStr())
   const intervalRef = useRef<number | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   // tick 循环
   useEffect(() => {
@@ -32,11 +33,12 @@ export default function Focus() {
     return () => { if (intervalRef.current) window.clearInterval(intervalRef.current) }
   }, [tick])
 
+  // 结束时给出可被读屏播报的提示，替代阻塞式 alert
   useEffect(() => {
     if (status === 'finished') {
-      const title = mode === 'focus' ? '专注完成！' : '休息结束'
-      // eslint-disable-next-line no-alert
-      alert(`${title}\n点击重置开始下一轮`)
+      setNotice(mode === 'focus' ? '专注完成，休息一下吧' : '休息结束，继续专注')
+    } else {
+      setNotice(null)
     }
   }, [status, mode])
 
@@ -45,7 +47,10 @@ export default function Focus() {
   const isRunning = status === 'running'
   const isPaused = status === 'paused'
 
-  const shared = { status, mode, setMode, start, pause, resume, reset, completedToday, totalMinutes, MODES, isRunning, isPaused }
+  const shared = {
+    status, mode, setMode, start, pause, resume, reset,
+    completedToday, totalMinutes, MODES, isRunning, isPaused, notice,
+  }
 
   return platform === 'desktop'
     ? <FocusDesktop {...shared} />
@@ -67,20 +72,27 @@ interface FocusMobileProps {
   MODES: typeof MODES
   isRunning: boolean
   isPaused: boolean
+  notice: string | null
 }
 
-function FocusMobile({ status, mode, setMode, start, pause, resume, reset, completedToday, totalMinutes, MODES, isRunning, isPaused }: FocusMobileProps) {
+function FocusMobile({ status, mode, setMode, start, pause, resume, reset, completedToday, totalMinutes, MODES, isRunning, isPaused, notice }: FocusMobileProps) {
   return (
     <div className="flex flex-col items-center py-8 gap-8">
       {/* 模式切换 */}
       <div className="flex gap-2">
         {MODES.map((m) => (
-          <button key={m.v} onClick={() => setMode(m.v)} disabled={isRunning || isPaused}
+          <button
+            key={m.v}
+            type="button"
+            onClick={() => setMode(m.v)}
+            disabled={isRunning || isPaused}
+            title={isRunning || isPaused ? '计时进行中，暂停或结束后可切换模式' : undefined}
             className={[
               'h-9 px-4 rounded-btn text-[13px] font-medium transition-colors',
               mode === m.v ? 'bg-[var(--accent)] text-[var(--surface)]' : 'bg-[var(--surface-2)] text-[var(--text-muted)]',
               isRunning || isPaused ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-90',
-            ].join(' ')}>
+            ].join(' ')}
+          >
             {m.label} · {m.min}分
           </button>
         ))}
@@ -90,23 +102,30 @@ function FocusMobile({ status, mode, setMode, start, pause, resume, reset, compl
 
       <div className="h-6 text-[14px] text-[var(--text-muted)]">{renderStatus(status)}</div>
 
+      {/* 结束提示：读屏可播报 */}
+      <div role="status" aria-live="polite" className="min-h-[20px]">
+        {notice && (
+          <p className="text-[14px] text-[var(--accent)] font-medium">{notice}</p>
+        )}
+      </div>
+
       <div className="flex items-center gap-3">
         {(isRunning || isPaused) && (
           <Button variant="ghost" size="md" onClick={() => reset(true)}
-            className="!min-w-[44px] !h-11 !w-11 !px-0 !rounded-full">
-            <Square size={18} />
+            className="!h-11 !w-11 !px-0 !rounded-full" aria-label="放弃当前番茄">
+            <Square size={18} aria-hidden="true" />
           </Button>
         )}
 
-        {status === 'idle' && <Button onClick={start} size="lg"><Play size={20} className="mr-1" /> 开始</Button>}
-        {isRunning && <Button onClick={pause} size="lg"><Pause size={20} className="mr-1" /> 暂停</Button>}
-        {isPaused && <Button onClick={resume} size="lg"><Play size={20} className="mr-1" /> 继续</Button>}
-        {status === 'finished' && <Button onClick={() => reset()} size="lg"><RotateCcw size={20} className="mr-1" /> 重置</Button>}
+        {status === 'idle' && <Button onClick={start} size="lg"><Play size={20} className="mr-1" aria-hidden="true" /> 开始</Button>}
+        {isRunning && <Button onClick={pause} size="lg"><Pause size={20} className="mr-1" aria-hidden="true" /> 暂停</Button>}
+        {isPaused && <Button onClick={resume} size="lg"><Play size={20} className="mr-1" aria-hidden="true" /> 继续</Button>}
+        {status === 'finished' && <Button onClick={() => reset()} size="lg"><RotateCcw size={20} className="mr-1" aria-hidden="true" /> 重置</Button>}
 
         {status === 'idle' && (
           <Button variant="ghost" size="md" onClick={() => reset()}
-            className="!min-w-[44px] !h-11 !w-11 !px-0 !rounded-full">
-            <RotateCcw size={18} />
+            className="!h-11 !w-11 !px-0 !rounded-full" aria-label="重置计时">
+            <RotateCcw size={18} aria-hidden="true" />
           </Button>
         )}
       </div>
@@ -131,7 +150,7 @@ function FocusMobile({ status, mode, setMode, start, pause, resume, reset, compl
 
 // ========== 桌面端（左右分栏）==========
 
-function FocusDesktop({ status, mode, setMode, start, pause, resume, reset, completedToday, totalMinutes, MODES, isRunning, isPaused }: FocusMobileProps) {
+function FocusDesktop({ status, mode, setMode, start, pause, resume, reset, completedToday, totalMinutes, MODES, isRunning, isPaused, notice }: FocusMobileProps) {
   return (
     <div className="flex gap-8 py-8">
       {/* 左列：大环 */}
@@ -144,12 +163,18 @@ function FocusDesktop({ status, mode, setMode, start, pause, resume, reset, comp
         {/* 模式切换 */}
         <div className="flex gap-2">
           {MODES.map((m) => (
-            <button key={m.v} onClick={() => setMode(m.v)} disabled={isRunning || isPaused}
+            <button
+              key={m.v}
+              type="button"
+              onClick={() => setMode(m.v)}
+              disabled={isRunning || isPaused}
+              title={isRunning || isPaused ? '计时进行中，暂停或结束后可切换模式' : undefined}
               className={[
                 'h-10 px-5 rounded-btn text-[14px] font-medium transition-colors flex-1',
                 mode === m.v ? 'bg-[var(--accent)] text-[var(--surface)]' : 'bg-[var(--surface-2)] text-[var(--text-muted)]',
                 isRunning || isPaused ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-90',
-              ].join(' ')}>
+              ].join(' ')}
+            >
               {m.label} · {m.min}分
             </button>
           ))}
@@ -159,16 +184,19 @@ function FocusDesktop({ status, mode, setMode, start, pause, resume, reset, comp
         <div className="rounded-card bg-surface border border-[var(--border)] p-5">
           <div className="text-[13px] text-[var(--text-muted)] mb-4 uppercase tracking-[0.04em]">状态</div>
           <div className="text-[16px] font-semibold text-[var(--text)] mb-4">{renderStatus(status)}</div>
+          <div role="status" aria-live="polite" className="min-h-[20px]">
+            {notice && <p className="text-[14px] text-[var(--accent)] font-medium mb-4">{notice}</p>}
+          </div>
           <div className="flex items-center gap-2">
             {(isRunning || isPaused) && (
-              <Button variant="ghost" size="md" onClick={() => reset(true)}>
-                <Square size={16} className="mr-1" /> 放弃
+              <Button variant="ghost" size="md" onClick={() => reset(true)} aria-label="放弃当前番茄">
+                <Square size={16} className="mr-1" aria-hidden="true" /> 放弃
               </Button>
             )}
-            {status === 'idle' && <Button onClick={start} size="lg" className="flex-1"><Play size={18} className="mr-1" /> 开始专注</Button>}
-            {isRunning && <Button onClick={pause} size="lg" className="flex-1"><Pause size={18} className="mr-1" /> 暂停</Button>}
-            {isPaused && <Button onClick={resume} size="lg" className="flex-1"><Play size={18} className="mr-1" /> 继续</Button>}
-            {status === 'finished' && <Button onClick={() => reset()} size="lg" className="flex-1"><RotateCcw size={18} className="mr-1" /> 重置</Button>}
+            {status === 'idle' && <Button onClick={start} size="lg" className="flex-1"><Play size={18} className="mr-1" aria-hidden="true" /> 开始专注</Button>}
+            {isRunning && <Button onClick={pause} size="lg" className="flex-1"><Pause size={18} className="mr-1" aria-hidden="true" /> 暂停</Button>}
+            {isPaused && <Button onClick={resume} size="lg" className="flex-1"><Play size={18} className="mr-1" aria-hidden="true" /> 继续</Button>}
+            {status === 'finished' && <Button onClick={() => reset()} size="lg" className="flex-1"><RotateCcw size={18} className="mr-1" aria-hidden="true" /> 重置</Button>}
           </div>
         </div>
 
@@ -194,7 +222,7 @@ function FocusDesktop({ status, mode, setMode, start, pause, resume, reset, comp
             <div className="space-y-2">
               {(completedToday as any[]).slice(-5).reverse().map((p, i) => (
                 <div key={p.id ?? i} className="flex items-center gap-3 text-[13px]">
-                  <div className="w-2 h-2 rounded-full bg-[var(--accent)]" />
+                  <div className="w-2 h-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
                   <span className="text-[var(--text-muted)]">
                     {new Date(p.startedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
                   </span>
@@ -212,7 +240,7 @@ function FocusDesktop({ status, mode, setMode, start, pause, resume, reset, comp
 function renderStatus(status: string): string {
   switch (status) {
     case 'idle': return '准备开始'
-    case 'running': return '专注中...'
+    case 'running': return '专注中…'
     case 'paused': return '已暂停'
     case 'finished': return '已完成'
     default: return ''

@@ -10,10 +10,11 @@ export const MODE_MINUTES: Record<TimerMode, number> = {
   longBreak: 15,
 }
 
+/** 模式色走 CSS 变量，深浅色主题各自可读 */
 export const MODE_COLORS: Record<TimerMode, string> = {
-  focus: 'var(--accent)',
-  shortBreak: '#6E8CA8',   // fog 雾蓝
-  longBreak: '#8C7CA0',    // lotus 藕紫
+  focus: 'var(--mode-focus)',
+  shortBreak: 'var(--mode-short)',
+  longBreak: 'var(--mode-long)',
 }
 
 interface TimerState {
@@ -24,12 +25,14 @@ interface TimerState {
   /** 暂停时剩余秒数 */
   pausedRemainingSec: number
   remainingSec: number
+  /** 当前正在进行的番茄记录 id，用于完成/中断时回写 */
+  sessionId?: number
 
   setMode: (m: TimerMode) => void
   start: () => void
   pause: () => void
   resume: () => void
-  /** 放弃当前番茄（不记录或记录 interrupted） */
+  /** 放弃当前番茄，recordInterrupted 为 true 时把记录标记为中断 */
   reset: (recordInterrupted?: boolean) => void
   /** 内部 tick：计算剩余时间 */
   tick: () => void
@@ -41,10 +44,11 @@ export const useTimerStore = create<TimerState>((set, get) => ({
   endsAt: null,
   pausedRemainingSec: 0,
   remainingSec: MODE_MINUTES.focus * 60,
+  sessionId: undefined,
 
   setMode: (m) => {
     const minutes = MODE_MINUTES[m]
-    set({ mode: m, remainingSec: minutes * 60, status: 'idle', endsAt: null })
+    set({ mode: m, remainingSec: minutes * 60, status: 'idle', endsAt: null, sessionId: undefined })
   },
 
   start: () => {
@@ -54,7 +58,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
     const sec = status === 'paused' ? pausedRemainingSec : remainingSec
     const endsAt = Date.now() + sec * 1000
 
-    // 如果是首次开始（idle），先写入一条 pomodoroSession
+    // 首次开始（idle）时新建一条番茄记录
     if (status === 'idle') {
       const now = new Date().toISOString()
       db.pomodoroSessions.add({
@@ -65,8 +69,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
         interrupted: false,
         createdAt: now,
       }).then((id) => {
-        // 保存当前 session id 用于后续更新
-        set({ _sessionId: id } as Partial<TimerState>)
+        set({ sessionId: id })
       })
     }
 
@@ -88,50 +91,41 @@ export const useTimerStore = create<TimerState>((set, get) => ({
   },
 
   reset: (recordInterrupted = false) => {
-    const { mode, status } = get()
-    // 如果在运行中放弃，标记 interrupted
-    if (recordInterrupted && (status === 'running' || status === 'paused')) {
-      // 我们没有保存 sessionId，简化处理：不更新记录（MVP）
+    const { mode, status, sessionId } = get()
+
+    // 运行中放弃：把这条记录标记为中断，避免它以「未完成」污染统计
+    if (recordInterrupted && (status === 'running' || status === 'paused') && sessionId) {
+      db.pomodoroSessions.update(sessionId, {
+        completed: false,
+        interrupted: true,
+      })
     }
+
     set({
       status: 'idle',
       endsAt: null,
       pausedRemainingSec: 0,
       remainingSec: MODE_MINUTES[mode] * 60,
+      sessionId: undefined,
     })
   },
 
   tick: () => {
-    const { status, endsAt, mode } = get()
+    const { status, endsAt, mode, sessionId } = get()
     if (status !== 'running' || !endsAt) return
     const remainingSec = Math.max(0, Math.round((endsAt - Date.now()) / 1000))
+
     if (remainingSec <= 0) {
-      // 完成
       const minutes = MODE_MINUTES[mode]
-      // 尝试更新最近一条未完成的 pomodoro
-      db.pomodoroSessions
-        .orderBy('startedAt')
-        .reverse()
-        .filter((s) => !s.completed && !s.interrupted)
-        .first()
-        .then((session) => {
-          if (session?.id) {
-            db.pomodoroSessions.update(session.id, {
-              completed: true,
-              actualMinutes: minutes,
-            })
-          }
+      if (sessionId) {
+        db.pomodoroSessions.update(sessionId, {
+          completed: true,
+          actualMinutes: minutes,
         })
-      set({ status: 'finished', remainingSec: 0, endsAt: null })
+      }
+      set({ status: 'finished', remainingSec: 0, endsAt: null, sessionId: undefined })
     } else {
       set({ remainingSec })
     }
   },
 }))
-
-// 补全类型（sessionId 内部用）
-declare module './useTimerStore' {
-  interface TimerState {
-    _sessionId?: number
-  }
-}

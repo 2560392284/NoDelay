@@ -21,6 +21,8 @@ export interface Course {
   semesterId: number
   name: string
   teacher?: string
+  /** 课程默认上课地点，时段未单独设置时沿用 */
+  location?: string
   /** 预设色板 key：moss/fog/clay/lotus/mustard/brick/slate/apricot */
   color: string
   /** MVP 先只做 everyWeek；byWeeks 后续扩展 */
