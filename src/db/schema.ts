@@ -112,6 +112,17 @@ export interface GoalCheckin {
   createdAt: string
 }
 
+export interface Diary {
+  id?: number
+  /** YYYY-MM-DD，一天最多一篇 */
+  date: string
+  content: string
+  /** 心情等级：1 很差 · 2 低落 · 3 一般 · 4 不错 · 5 很好 */
+  mood: 1 | 2 | 3 | 4 | 5
+  createdAt: string
+  updatedAt: string
+}
+
 // ========== Dexie 数据库 ==========
 
 export class NoDelayDB extends Dexie {
@@ -123,6 +134,7 @@ export class NoDelayDB extends Dexie {
   countdowns!: Table<Countdown, number>
   goals!: Table<Goal, number>
   goalCheckins!: Table<GoalCheckin, number>
+  diaries!: Table<Diary, number>
 
   constructor() {
     super('nodelay')
@@ -141,6 +153,10 @@ export class NoDelayDB extends Dexie {
     this.version(3).stores({
       goals: '++id, period, createdAt',
       goalCheckins: '++id, goalId, date, [goalId+date]',
+    })
+    // v4 新增日记
+    this.version(4).stores({
+      diaries: '++id, date, updatedAt',
     })
   }
 }

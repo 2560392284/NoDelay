@@ -18,6 +18,8 @@ interface CourseEditorProps {
   editTarget?: Course | null
   /** 学期总周数，用于时间段里的周次范围 */
   totalWeeks?: number
+  /** 新建模式：从课表空白格点进来时，用该格的时间预填第一个时间段 */
+  preset?: { dayOfWeek: number; startPeriod: number; endPeriod?: number }
   onSaved?: (course: Course) => void
 }
 
@@ -69,7 +71,7 @@ function sessionsToSegments(
   return list
 }
 
-export function CourseEditor({ open, onClose, semesterId, editTarget, totalWeeks = 20, onSaved }: CourseEditorProps) {
+export function CourseEditor({ open, onClose, semesterId, editTarget, totalWeeks = 20, preset, onSaved }: CourseEditorProps) {
   const platform = usePlatform()
   const isEdit = !!editTarget
   const nameId = useId()
@@ -80,6 +82,11 @@ export function CourseEditor({ open, onClose, semesterId, editTarget, totalWeeks
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
+
+  // 拆成原始值作为依赖，避免父组件每次渲染都生成新对象导致重复初始化
+  const presetDay = preset?.dayOfWeek
+  const presetStart = preset?.startPeriod
+  const presetEnd = preset?.endPeriod
 
   const initializedRef = useRef<number | null>(null)
   // 编辑模式下时间段是异步读取的，读取期间禁用保存，避免把空数组当成「没有时间段」
@@ -97,7 +104,19 @@ export function CourseEditor({ open, onClose, semesterId, editTarget, totalWeeks
       initializedRef.current = -1
       setName('')
       setColor(COURSE_COLOR_KEYS[0])
-      setSegments([defaultSegment(totalWeeks)])
+      if (presetDay != null && presetStart != null) {
+        setSegments([{
+          days: [presetDay],
+          startPeriod: presetStart,
+          endPeriod: presetEnd ?? presetStart,
+          startWeek: 1,
+          endWeek: totalWeeks,
+          teacher: '',
+          location: '',
+        }])
+      } else {
+        setSegments([defaultSegment(totalWeeks)])
+      }
       setLoadingSegments(false)
       return
     }
@@ -130,7 +149,7 @@ export function CourseEditor({ open, onClose, semesterId, editTarget, totalWeeks
     return () => {
       cancelled = true
     }
-  }, [open, editTarget, totalWeeks])
+  }, [open, editTarget, totalWeeks, presetDay, presetStart, presetEnd])
 
   function updateSegment(index: number, patch: Partial<SessionFieldsValue>) {
     setSegments((prev) => prev.map((seg, i) => (i === index ? { ...seg, ...patch } : seg)))

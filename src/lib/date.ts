@@ -82,6 +82,13 @@ export function parseDate(s: string): Date {
   return new Date(y, m - 1, d)
 }
 
+/** 某天加减天数，返回 YYYY-MM-DD */
+export function addDays(dateStr: string, days: number): string {
+  const d = parseDate(dateStr)
+  d.setDate(d.getDate() + days)
+  return formatDate(d)
+}
+
 const weekdayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 export function weekdayName(dateStr: string): string {
   const d = parseDate(dateStr)

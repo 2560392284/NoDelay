@@ -15,6 +15,10 @@ interface AppState {
   // 是否完成过首次启动引导
   onboarded: boolean
   completeOnboarding: () => void
+
+  // 课表是否显示周末两天
+  showWeekend: boolean
+  setShowWeekend: (v: boolean) => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -22,6 +26,7 @@ export const useAppStore = create<AppState>((set) => ({
   stage: (typeof window !== 'undefined' && localStorage.getItem('nodelay.stage') as Stage) || null,
   theme: (typeof window !== 'undefined' && localStorage.getItem('nodelay.theme') as Theme) || 'system',
   onboarded: typeof window !== 'undefined' && localStorage.getItem('nodelay.onboarded') === 'true',
+  showWeekend: typeof window === 'undefined' || localStorage.getItem('nodelay.showWeekend') !== 'false',
 
   setStage: (s) => {
     localStorage.setItem('nodelay.stage', s)
@@ -39,6 +44,11 @@ export const useAppStore = create<AppState>((set) => ({
   completeOnboarding: () => {
     localStorage.setItem('nodelay.onboarded', 'true')
     set({ onboarded: true })
+  },
+
+  setShowWeekend: (v) => {
+    localStorage.setItem('nodelay.showWeekend', String(v))
+    set({ showWeekend: v })
   },
 }))
 

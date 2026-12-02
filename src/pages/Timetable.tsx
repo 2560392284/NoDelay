@@ -1,20 +1,30 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Plus, Clock, MapPin, BookOpen, CalendarRange, ChevronLeft, ChevronRight, User } from 'lucide-react'
+import { Clock, MapPin, BookOpen, CalendarRange, ChevronLeft, ChevronRight, Settings2, User } from 'lucide-react'
 import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { CourseEditor } from '@/components/course/CourseEditor'
+import { TimetableSettings } from '@/components/timetable/TimetableSettings'
 import { useSemester, useSessionsByWeek } from '@/db/repositories/queries'
 import { getMondayOf, prevWeekMonday, nextWeekMonday, getWeekNumber, formatDate } from '@/lib/date'
 import { usePlatform } from '@/hooks/usePlatform'
 import TimetableGrid from './TimetableGrid'
 import { formatPeriodRange } from '@/lib/periods'
 import { COURSE_COLORS } from '@/lib/colors'
-import type { Course, CourseSession } from '@/db/schema'
+import type { Course, CourseSession, Semester } from '@/db/schema'
 
 // ========== 编辑器状态联合 ==========
+// ========== 编辑器状态联合 ==========
+
+/** 从课表空白格进入新建时，用该格的时间预填编辑器 */
+interface NewCoursePreset {
+  dayOfWeek: number
+  startPeriod: number
+  endPeriod: number
+}
+
 type EditorState =
   | null
-  | { kind: 'new-course' }
+  | { kind: 'new-course'; preset?: NewCoursePreset }
   | { kind: 'edit-course'; target: Course }
   | { kind: 'detail'; session: CourseSession; course: Course }
 
@@ -45,10 +55,18 @@ export default function Timetable() {
     setEditorState({ kind: 'detail', session, course })
   }
 
+  // 点空白格：把该格的星期和节次带进新建课程编辑器
+  const handleEmptySlotClick = (dayOfWeek: number, period: number) => {
+    setEditorState({
+      kind: 'new-course',
+      preset: { dayOfWeek, startPeriod: period, endPeriod: period },
+    })
+  }
+
   return platform === 'desktop' ? (
     <TimetableDesktop
       weekMonday={weekMonday} sessions={sessions ?? []} weekNum={weekNum}
-      semesterName={semester.name}
+      semester={semester}
       isCurrentWeek={isCurrentWeek}
       totalWeeks={semester.totalWeeks} semesterId={semester.id!}
       onPrev={() => setWeekMonday((w) => prevWeekMonday(w))}
@@ -56,11 +74,12 @@ export default function Timetable() {
       onJumpToday={() => setWeekMonday(getMondayOf(new Date()))}
       editorState={editorState} setEditorState={setEditorState}
       onSessionClick={handleSessionClick}
+      onEmptySlotClick={handleEmptySlotClick}
     />
   ) : (
     <TimetableMobile
       weekMonday={weekMonday} sessions={sessions ?? []} weekNum={weekNum}
-      semesterName={semester.name}
+      semester={semester}
       isCurrentWeek={isCurrentWeek}
       totalWeeks={semester.totalWeeks} semesterId={semester.id!}
       onPrev={() => setWeekMonday((w) => prevWeekMonday(w))}
@@ -68,6 +87,7 @@ export default function Timetable() {
       onJumpToday={() => setWeekMonday(getMondayOf(new Date()))}
       editorState={editorState} setEditorState={setEditorState}
       onSessionClick={handleSessionClick}
+      onEmptySlotClick={handleEmptySlotClick}
     />
   )
 }
@@ -78,7 +98,7 @@ interface Props {
   weekMonday: Date
   sessions: any[]
   weekNum: number
-  semesterName: string
+  semester: Semester
   isCurrentWeek: boolean
   totalWeeks: number
   semesterId: number
@@ -88,24 +108,26 @@ interface Props {
   editorState: EditorState
   setEditorState: (v: EditorState) => void
   onSessionClick: (session: CourseSession, course: Course) => void
+  onEmptySlotClick: (dayOfWeek: number, period: number) => void
 }
 
 // ========== 顶部栏 ==========
 
-function TimetableHeader({ semesterName, weekNum, totalWeeks, isCurrentWeek, onPrev, onNext, onJumpToday, onAddCourse }: {
-  semesterName: string
+function TimetableHeader({ semester, weekNum, isCurrentWeek, onPrev, onNext, onJumpToday }: {
+  semester: Semester
   weekNum: number
-  totalWeeks: number
   isCurrentWeek: boolean
   onPrev: () => void
   onNext: () => void
   onJumpToday: () => void
-  onAddCourse: () => void
 }) {
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const totalWeeks = semester.totalWeeks
+
   return (
     <div className="flex items-center justify-between gap-3 mb-3">
       <div className="flex items-baseline gap-2 min-w-0">
-        <h1 className="text-[17px] lg:text-[20px] font-bold text-[var(--text)] truncate">{semesterName}</h1>
+        <h1 className="text-[17px] lg:text-[20px] font-bold text-[var(--text)] truncate">{semester.name}</h1>
         <button
           type="button"
           onClick={onJumpToday}
@@ -143,35 +165,44 @@ function TimetableHeader({ semesterName, weekNum, totalWeeks, isCurrentWeek, onP
         >
           <ChevronRight size={18} aria-hidden="true" />
         </button>
-        <button
-          type="button"
-          onClick={onAddCourse}
-          aria-label="添加课程"
-          title="添加课程"
-          className="w-9 h-9 rounded-full bg-[var(--accent)] flex items-center justify-center text-[var(--surface)] hover:opacity-90 transition-opacity"
-        >
-          <Plus size={20} aria-hidden="true" />
-        </button>
+
+        {/* 编辑课表：弹窗锚定在这个按钮下方 */}
+        <div className="relative">
+          <button
+            type="button"
+            data-edit-timetable-trigger
+            onClick={() => setSettingsOpen((v) => !v)}
+            aria-label="编辑课表"
+            aria-expanded={settingsOpen}
+            title="编辑课表"
+            className="w-9 h-9 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
+          >
+            <Settings2 size={18} aria-hidden="true" />
+          </button>
+          <TimetableSettings
+            open={settingsOpen}
+            onClose={() => setSettingsOpen(false)}
+            semester={semester}
+          />
+        </div>
       </div>
     </div>
   )
 }
 
-function TimetableMobile({ weekMonday, sessions, weekNum, semesterName, isCurrentWeek, totalWeeks, semesterId,
-  onPrev, onNext, onJumpToday, editorState, setEditorState, onSessionClick }: Props) {
+function TimetableMobile({ weekMonday, sessions, weekNum, semester, isCurrentWeek, totalWeeks, semesterId,
+  onPrev, onNext, onJumpToday, editorState, setEditorState, onSessionClick, onEmptySlotClick }: Props) {
   return (
     <div>
       <TimetableHeader
-        semesterName={semesterName}
+        semester={semester}
         weekNum={weekNum}
-        totalWeeks={totalWeeks}
         isCurrentWeek={isCurrentWeek}
         onPrev={onPrev}
         onNext={onNext}
         onJumpToday={onJumpToday}
-        onAddCourse={() => setEditorState({ kind: 'new-course' })}
       />
-      <TimetableGrid weekMonday={weekMonday} sessions={sessions} onSessionClick={onSessionClick} />
+      <TimetableGrid weekMonday={weekMonday} sessions={sessions} onSessionClick={onSessionClick} onEmptySlotClick={onEmptySlotClick} />
 
       <EditorStack editorState={editorState} setEditorState={setEditorState} semesterId={semesterId} totalWeeks={totalWeeks} />
     </div>
@@ -180,24 +211,22 @@ function TimetableMobile({ weekMonday, sessions, weekNum, semesterName, isCurren
 
 // ========== 桌面端 ==========
 
-function TimetableDesktop({ weekMonday, sessions, weekNum, semesterName, isCurrentWeek, totalWeeks, semesterId,
-  onPrev, onNext, onJumpToday, editorState, setEditorState, onSessionClick }: Props) {
+function TimetableDesktop({ weekMonday, sessions, weekNum, semester, isCurrentWeek, totalWeeks, semesterId,
+  onPrev, onNext, onJumpToday, editorState, setEditorState, onSessionClick, onEmptySlotClick }: Props) {
   return (
     <div className="space-y-4">
       <TimetableHeader
-        semesterName={semesterName}
+        semester={semester}
         weekNum={weekNum}
-        totalWeeks={totalWeeks}
         isCurrentWeek={isCurrentWeek}
         onPrev={onPrev}
         onNext={onNext}
         onJumpToday={onJumpToday}
-        onAddCourse={() => setEditorState({ kind: 'new-course' })}
       />
       <div className="flex gap-6 items-start">
         {/* 主网格 */}
         <div className="flex-1 min-w-0">
-          <TimetableGrid weekMonday={weekMonday} sessions={sessions} isDesktop onSessionClick={onSessionClick} />
+          <TimetableGrid weekMonday={weekMonday} sessions={sessions} isDesktop onSessionClick={onSessionClick} onEmptySlotClick={onEmptySlotClick} />
         </div>
         {/* 右侧今日面板 */}
         <TodayPanel sessions={sessions} />
@@ -231,6 +260,7 @@ function EditorStack({ editorState, setEditorState, semesterId, totalWeeks }: St
         semesterId={semesterId}
         totalWeeks={totalWeeks}
         editTarget={editorState?.kind === 'edit-course' ? editorState.target : null}
+        preset={editorState?.kind === 'new-course' ? editorState.preset : undefined}
       />
 
       {/* 详情弹窗（点击课程块打开） */}

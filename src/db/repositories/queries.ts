@@ -148,3 +148,29 @@ export function useGoals() {
 export function useGoalCheckins() {
   return useLiveQuery(() => db.goalCheckins.toArray(), [])
 }
+
+// ========== 日记 ==========
+
+/** 全部日记，按日期倒序 */
+export function useDiaries() {
+  return useLiveQuery(() => db.diaries.orderBy('date').reverse().toArray(), [])
+}
+
+/** 某一天的日记 */
+export function useDiaryByDate(date: string | undefined) {
+  return useLiveQuery(
+    () => (date ? db.diaries.where('date').equals(date).first() : undefined),
+    [date]
+  )
+}
+
+/** 最近 n 天内的日记 */
+export function useRecentDiaries(days = 14) {
+  return useLiveQuery(async () => {
+    const cutoff = new Date()
+    cutoff.setDate(cutoff.getDate() - days)
+    // diaries.date 存的是 YYYY-MM-DD 字符串，直接字符串比较即可
+    const cutoffStr = cutoff.toISOString().slice(0, 10)
+    return db.diaries.where('date').aboveOrEqual(cutoffStr).reverse().toArray()
+  }, [days])
+}

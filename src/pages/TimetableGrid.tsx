@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Plus } from 'lucide-react'
 import type { Course, CourseSession } from '@/db/schema'
 import { usePeriods } from '@/lib/periods'
 import type { Period } from '@/lib/periods'
 import { getWeekDates, weekdayName, parseDate, todayStr } from '@/lib/date'
 import { CourseCard } from '@/components/course/CourseCard'
+import { useAppStore } from '@/stores/useAppStore'
 
 type SessionWithCourse = CourseSession & { course?: Course }
 
@@ -11,6 +13,8 @@ interface TimetableGridProps {
   weekMonday: Date
   sessions: SessionWithCourse[]
   onSessionClick?: (session: CourseSession, course: Course) => void
+  /** 点击空白节次格，用该格的星期与节次预填新建课程 */
+  onEmptySlotClick?: (dayOfWeek: number, period: number) => void
   isDesktop?: boolean
 }
 
@@ -97,8 +101,13 @@ function currentMinutes(): number {
   return d.getHours() * 60 + d.getMinutes()
 }
 
-export default function TimetableGrid({ weekMonday, sessions, onSessionClick, isDesktop }: TimetableGridProps) {
-  const weekDates = useMemo(() => getWeekDates(weekMonday), [weekMonday])
+export default function TimetableGrid({ weekMonday, sessions, onSessionClick, onEmptySlotClick, isDesktop }: TimetableGridProps) {
+  const showWeekend = useAppStore((s) => s.showWeekend)
+  // 周末没课时只渲染周一到周五
+  const weekDates = useMemo(() => {
+    const all = getWeekDates(weekMonday)
+    return showWeekend ? all : all.slice(0, 5)
+  }, [weekMonday, showWeekend])
   const today = todayStr()
   const periods = usePeriods()
   const totalPeriods = periods.length
@@ -139,7 +148,7 @@ export default function TimetableGrid({ weekMonday, sessions, onSessionClick, is
         className={isDesktop ? '' : 'overflow-x-auto -mx-4 px-4 snap-x snap-mandatory'}
         style={isDesktop ? undefined : { scrollPaddingLeft: edgePad }}
       >
-      <div className={isDesktop ? '' : 'min-w-[620px]'}>
+      <div className={isDesktop ? '' : showWeekend ? 'min-w-[620px]' : 'min-w-[460px]'}>
         {/* 表头 */}
         <div className="grid mb-1"
           style={{ gridTemplateColumns: `${timeColWidth}px repeat(7, 1fr)` }}>
@@ -200,15 +209,26 @@ export default function TimetableGrid({ weekMonday, sessions, onSessionClick, is
                 ].join(' ')}
                 style={isToday ? { backgroundColor: 'color-mix(in srgb, var(--today) 7%, transparent)' } : undefined}
               >
-                {/* 背景行 */}
+                {/* 背景行：每一格可点击，按该格的星期与节次新建课程 */}
                 <div className="grid"
                   style={{
                     gridTemplateRows: `repeat(${totalPeriods}, ${rowHeight}px)`,
                   }}>
                   {periods.map((p) => (
-                    <div key={p.period}
-                      className="border-b border-[var(--grid-line)] last:border-b-0"
-                    />
+                    <button
+                      key={p.period}
+                      type="button"
+                      onClick={() => onEmptySlotClick?.(dayOfWeek, p.period)}
+                      aria-label={`${weekdayName(dateStr)} 第 ${p.period} 节 ${p.start}-${p.end}，添加课程`}
+                      className="group border-b border-[var(--grid-line)] last:border-b-0 flex items-center justify-center transition-colors hover:bg-[var(--accent-soft)]"
+                    >
+                      <span
+                        className="opacity-0 group-hover:opacity-100 text-[var(--accent)] transition-opacity"
+                        aria-hidden="true"
+                      >
+                        <Plus size={14} />
+                      </span>
+                    </button>
                   ))}
                 </div>
 

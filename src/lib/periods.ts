@@ -118,11 +118,96 @@ export function addMinutes(hhmm: string, minutes: number): string {
   return `${hh}:${mm}`
 }
 
-/** 在末尾追加一节：接上一节结束后 5 分钟开始 */
-export function appendPeriod(list: Period[]): Period[] {
+// ========== 按参数生成节次时间 ==========
+
+/** 生成节次时用的参数：课程时长、课间休息、午休时间段 */
+export interface PeriodSettings {
+  classMinutes: number
+  breakMinutes: number
+  lunchStart: string
+  lunchEnd: string
+}
+
+export const DEFAULT_PERIOD_SETTINGS: PeriodSettings = {
+  classMinutes: 45,
+  breakMinutes: 5,
+  lunchStart: '12:00',
+  lunchEnd: '14:00',
+}
+
+const SETTINGS_KEY = 'nodelay.periodSettings'
+
+/** 读取生成参数，内容不合法时回退默认值 */
+export function getPeriodSettings(): PeriodSettings {
+  if (typeof window === 'undefined') return DEFAULT_PERIOD_SETTINGS
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY)
+    if (!raw) return DEFAULT_PERIOD_SETTINGS
+    const parsed = JSON.parse(raw) as Partial<PeriodSettings>
+    const classMinutes = Number(parsed.classMinutes)
+    const breakMinutes = Number(parsed.breakMinutes)
+    return {
+      classMinutes: classMinutes >= 5 && classMinutes <= 180 ? classMinutes : DEFAULT_PERIOD_SETTINGS.classMinutes,
+      breakMinutes: breakMinutes >= 5 && breakMinutes <= 60 ? breakMinutes : DEFAULT_PERIOD_SETTINGS.breakMinutes,
+      lunchStart: typeof parsed.lunchStart === 'string' ? parsed.lunchStart : DEFAULT_PERIOD_SETTINGS.lunchStart,
+      lunchEnd: typeof parsed.lunchEnd === 'string' ? parsed.lunchEnd : DEFAULT_PERIOD_SETTINGS.lunchEnd,
+    }
+  } catch {
+    return DEFAULT_PERIOD_SETTINGS
+  }
+}
+
+export function setPeriodSettings(settings: PeriodSettings): void {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+  }
+}
+
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number)
+  return h * 60 + m
+}
+
+function toHHMM(total: number): string {
+  const clamped = Math.min(23 * 60 + 59, Math.max(0, total))
+  const hh = String(Math.floor(clamped / 60)).padStart(2, '0')
+  const mm = String(clamped % 60).padStart(2, '0')
+  return `${hh}:${mm}`
+}
+
+/**
+ * 按参数生成 count 节：
+ * 从 dayStart 开始排，课间留 breakMinutes，若某节会压到午休时间段则顺延到午休结束
+ */
+export function generatePeriods(
+  count: number,
+  settings: PeriodSettings,
+  dayStart = '08:00',
+): Period[] {
+  const { classMinutes, breakMinutes, lunchStart, lunchEnd } = settings
+  const lunchFrom = toMinutes(lunchStart)
+  const lunchTo = toMinutes(lunchEnd)
+  const hasLunch = lunchFrom < lunchTo
+  const total = Math.max(1, Math.min(16, count))
+
+  let cursor = toMinutes(dayStart)
+  const list: Period[] = []
+  for (let i = 0; i < total; i++) {
+    if (hasLunch && cursor < lunchTo && cursor + classMinutes > lunchFrom) {
+      cursor = lunchTo
+    }
+    const end = Math.min(cursor + classMinutes, 23 * 60 + 59)
+    list.push({ period: i + 1, start: toHHMM(cursor), end: toHHMM(end) })
+    cursor = end + breakMinutes
+  }
+  return list
+}
+
+/** 在末尾追加一节：接上一节结束后隔 breakMinutes 开始 */
+export function appendPeriod(list: Period[], classMinutes = 45, breakMinutes = 5): Period[] {
   const last = list[list.length - 1]
-  const start = last ? addMinutes(last.end, 5) : '08:00'
-  const end = addMinutes(start, 45)
+  const start = last ? addMinutes(last.end, breakMinutes) : '08:00'
+  const end = addMinutes(start, classMinutes)
   return [...list, { period: list.length + 1, start, end }]
 }
 
