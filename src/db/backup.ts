@@ -1,6 +1,6 @@
 import { db } from './schema'
 import { disableSampleSeed } from './seed'
-import type { Countdown, Course, CourseSession, PomodoroSession, Semester, Todo } from './schema'
+import type { Countdown, Course, CourseSession, Goal, GoalCheckin, PomodoroSession, Semester, Todo } from './schema'
 
 interface BackupData {
   semesters: Semester[]
@@ -9,6 +9,8 @@ interface BackupData {
   todos: Todo[]
   pomodoroSessions: PomodoroSession[]
   countdowns: Countdown[]
+  goals: Goal[]
+  goalCheckins: GoalCheckin[]
 }
 
 type FieldType = 'number' | 'string' | 'boolean' | 'number[]'
@@ -20,6 +22,8 @@ const requiredFields: Record<keyof BackupData, Record<string, FieldType>> = {
   todos: { id: 'number', title: 'string', scope: 'string', priority: 'number', done: 'boolean', createdAt: 'string', updatedAt: 'string' },
   pomodoroSessions: { id: 'number', startedAt: 'string', plannedMinutes: 'number', mode: 'string', completed: 'boolean', interrupted: 'boolean', createdAt: 'string' },
   countdowns: { id: 'number', title: 'string', date: 'string', repeatYearly: 'boolean', createdAt: 'string', updatedAt: 'string' },
+  goals: { id: 'number', title: 'string', period: 'string', targetCount: 'number', createdAt: 'string', updatedAt: 'string' },
+  goalCheckins: { id: 'number', goalId: 'number', date: 'string', createdAt: 'string' },
 }
 
 const optionalFields: Record<keyof BackupData, Record<string, FieldType>> = {
@@ -29,6 +33,8 @@ const optionalFields: Record<keyof BackupData, Record<string, FieldType>> = {
   todos: { isSample: 'boolean', courseId: 'number', note: 'string', dueDate: 'string', dueAt: 'string', doneAt: 'string' },
   pomodoroSessions: { courseId: 'number', todoId: 'number', actualMinutes: 'number' },
   countdowns: { isSample: 'boolean', note: 'string' },
+  goals: { isSample: 'boolean' },
+  goalCheckins: {},
 }
 
 function matchesType(value: unknown, type: FieldType) {
@@ -56,6 +62,8 @@ function validateSemantics(data: BackupData) {
   collectIds('courseSessions', data.courseSessions)
   collectIds('todos', data.todos)
   collectIds('pomodoroSessions', data.pomodoroSessions)
+  const goalIds = collectIds('goals', data.goals)
+  collectIds('goalCheckins', data.goalCheckins)
 
   for (const semester of data.semesters) {
     ensure(Number.isInteger(semester.totalWeeks) && semester.totalWeeks > 0, 'totalWeeks 必须为正整数')
@@ -85,6 +93,14 @@ function validateSemantics(data: BackupData) {
     ensure(pomodoro.courseId === undefined || courseIds.has(pomodoro.courseId), '专注记录关联的课程不存在')
     ensure(pomodoro.todoId === undefined || (Number.isInteger(pomodoro.todoId) && pomodoro.todoId > 0), 'todoId 必须为正整数')
   }
+  for (const goal of data.goals) {
+    ensure(['day', 'week', 'month'].includes(goal.period), 'goals.period 不受支持')
+    ensure(Number.isInteger(goal.targetCount) && goal.targetCount >= 1, 'goals.targetCount 必须为正整数')
+  }
+  for (const checkin of data.goalCheckins) {
+    ensure(goalIds.has(checkin.goalId), '打卡记录关联的目标不存在')
+    ensure(/^\d{4}-\d{2}-\d{2}$/.test(checkin.date), 'goalCheckins.date 格式应为 YYYY-MM-DD')
+  }
 }
 
 function parseBackup(json: string): BackupData {
@@ -104,6 +120,9 @@ function parseBackup(json: string): BackupData {
   const data = candidate.data as Record<string, unknown>
   // countdowns 是后加的表，旧备份没有该字段时按空数组处理，保证向前兼容
   if (data.countdowns === undefined) data.countdowns = []
+  // 目标与打卡同样是后加的，旧备份按空数组处理
+  if (data.goals === undefined) data.goals = []
+  if (data.goalCheckins === undefined) data.goalCheckins = []
   for (const table of Object.keys(requiredFields) as Array<keyof BackupData>) {
     const rows = data[table]
     if (!Array.isArray(rows)) throw new Error(`备份文件无效：缺少 ${table} 数据`)
@@ -127,26 +146,28 @@ function parseBackup(json: string): BackupData {
 }
 
 export async function exportBackup() {
-  const [semesters, courses, courseSessions, todos, pomodoroSessions, countdowns] = await Promise.all([
+  const [semesters, courses, courseSessions, todos, pomodoroSessions, countdowns, goals, goalCheckins] = await Promise.all([
     db.semesters.toArray(),
     db.courses.toArray(),
     db.courseSessions.toArray(),
     db.todos.toArray(),
     db.pomodoroSessions.toArray(),
     db.countdowns.toArray(),
+    db.goals.toArray(),
+    db.goalCheckins.toArray(),
   ])
 
   return JSON.stringify({
     version: 1,
     exportedAt: new Date().toISOString(),
-    data: { semesters, courses, courseSessions, todos, pomodoroSessions, countdowns },
+    data: { semesters, courses, courseSessions, todos, pomodoroSessions, countdowns, goals, goalCheckins },
   }, null, 2)
 }
 
 export async function importBackup(json: string) {
-  const { semesters, courses, courseSessions, todos, pomodoroSessions, countdowns } = parseBackup(json)
+  const { semesters, courses, courseSessions, todos, pomodoroSessions, countdowns, goals, goalCheckins } = parseBackup(json)
 
-  await db.transaction('rw', [db.semesters, db.courses, db.courseSessions, db.todos, db.pomodoroSessions, db.countdowns], async () => {
+  await db.transaction('rw', [db.semesters, db.courses, db.courseSessions, db.todos, db.pomodoroSessions, db.countdowns, db.goals, db.goalCheckins], async () => {
     await Promise.all([
       db.semesters.clear(),
       db.courses.clear(),
@@ -154,6 +175,8 @@ export async function importBackup(json: string) {
       db.todos.clear(),
       db.pomodoroSessions.clear(),
       db.countdowns.clear(),
+      db.goals.clear(),
+      db.goalCheckins.clear(),
     ])
     await Promise.all([
       db.semesters.bulkAdd(semesters),
@@ -162,13 +185,15 @@ export async function importBackup(json: string) {
       db.todos.bulkAdd(todos),
       db.pomodoroSessions.bulkAdd(pomodoroSessions),
       db.countdowns.bulkAdd(countdowns),
+      db.goals.bulkAdd(goals),
+      db.goalCheckins.bulkAdd(goalCheckins),
     ])
   })
   disableSampleSeed()
 }
 
 export async function clearAllData() {
-  await db.transaction('rw', [db.semesters, db.courses, db.courseSessions, db.todos, db.pomodoroSessions, db.countdowns], async () => {
+  await db.transaction('rw', [db.semesters, db.courses, db.courseSessions, db.todos, db.pomodoroSessions, db.countdowns, db.goals, db.goalCheckins], async () => {
     await Promise.all([
       db.semesters.clear(),
       db.courses.clear(),
@@ -176,13 +201,15 @@ export async function clearAllData() {
       db.todos.clear(),
       db.pomodoroSessions.clear(),
       db.countdowns.clear(),
+      db.goals.clear(),
+      db.goalCheckins.clear(),
     ])
   })
   disableSampleSeed()
 }
 
 export async function clearSampleData() {
-  await db.transaction('rw', [db.semesters, db.courses, db.courseSessions, db.todos, db.pomodoroSessions], async () => {
+  await db.transaction('rw', [db.semesters, db.courses, db.courseSessions, db.todos, db.pomodoroSessions, db.goals, db.goalCheckins], async () => {
     const [semesters, courses, sessions, todos, pomodoros] = await Promise.all([
       db.semesters.toArray(),
       db.courses.toArray(),
@@ -245,6 +272,14 @@ export async function clearSampleData() {
     )
     const emptySampleSemesterIds = [...sampleSemesterIds].filter((id) => !remainingSemesterIds.has(id))
     await db.semesters.bulkDelete(emptySampleSemesterIds)
+
+    // 示例目标连同它的打卡记录一起清掉
+    const sampleGoals = (await db.goals.toArray()).filter((goal) => goal.isSample)
+    const sampleGoalIds = sampleGoals.map((goal) => goal.id!)
+    if (sampleGoalIds.length > 0) {
+      await db.goalCheckins.where('goalId').anyOf(sampleGoalIds).delete()
+      await db.goals.bulkDelete(sampleGoalIds)
+    }
   })
   disableSampleSeed()
 }

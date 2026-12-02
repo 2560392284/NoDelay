@@ -155,6 +155,8 @@ describe('clearAllData', () => {
     expect(await db.todos.count()).toBe(0)
     expect(await db.pomodoroSessions.count()).toBe(0)
     expect(await db.countdowns.count()).toBe(0)
+    expect(await db.goals.count()).toBe(0)
+    expect(await db.goalCheckins.count()).toBe(0)
   })
 })
 
@@ -224,5 +226,51 @@ describe('automatic sample seeding', () => {
     expect(await db.semesters.count()).toBe(0)
     expect(await db.courses.count()).toBe(0)
     expect(await db.todos.count()).toBe(0)
+  })
+})
+
+describe('goals in backup', () => {
+  it('keeps goals and their check-ins across export and import', async () => {
+    const goalId = await db.goals.add({
+      title: '每天读书',
+      period: 'day',
+      targetCount: 2,
+      createdAt: now,
+      updatedAt: now,
+    })
+    await db.goalCheckins.add({ goalId, date: '2026-12-02', createdAt: now })
+
+    const backup = await exportBackup()
+    await clearAllData()
+    await importBackup(backup)
+
+    expect(await db.goals.count()).toBe(1)
+    expect(await db.goalCheckins.count()).toBe(1)
+    const checkin = await db.goalCheckins.toArray()
+    expect(checkin[0].goalId).toBe(goalId)
+  })
+
+  it('accepts an older backup that has no goal tables', async () => {
+    const legacy = JSON.stringify({
+      version: 1,
+      data: { semesters: [], courses: [], courseSessions: [], todos: [], pomodoroSessions: [], countdowns: [] },
+    })
+
+    await expect(importBackup(legacy)).resolves.toBeUndefined()
+    expect(await db.goals.count()).toBe(0)
+    expect(await db.goalCheckins.count()).toBe(0)
+  })
+
+  it('rejects a check-in pointing at a missing goal', async () => {
+    const broken = JSON.stringify({
+      version: 1,
+      data: {
+        semesters: [], courses: [], courseSessions: [], todos: [], pomodoroSessions: [], countdowns: [],
+        goals: [],
+        goalCheckins: [{ id: 1, goalId: 999, date: '2026-12-02', createdAt: now }],
+      },
+    })
+
+    await expect(importBackup(broken)).rejects.toThrow('打卡记录关联的目标不存在')
   })
 })

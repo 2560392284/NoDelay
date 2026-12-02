@@ -23,6 +23,7 @@ import {
   setPeriods,
   usePeriods,
 } from '@/lib/periods'
+import type { Period } from '@/lib/periods'
 
 type Action = 'import' | 'sample' | 'all'
 type BusyAction = Action | 'export' | null
@@ -48,6 +49,21 @@ const confirmationText: Record<Action, { title: string; description: string; con
     description: '所有课程、课段、待办和专注记录都会被永久删除，且无法撤销。请先确认已经导出备份。',
     confirm: '全部清空',
   },
+}
+
+/** 按开始时间把节次分成上午 / 下午 / 晚上，12 节铺开时更好定位 */
+function groupPeriods(periods: Period[]): { label: string; items: Period[] }[] {
+  const groups: { label: string; items: Period[] }[] = [
+    { label: '上午', items: [] },
+    { label: '下午', items: [] },
+    { label: '晚上', items: [] },
+  ]
+  for (const p of periods) {
+    const hour = Number(p.start.split(':')[0])
+    const idx = hour < 12 ? 0 : hour < 18 ? 1 : 2
+    groups[idx].items.push(p)
+  }
+  return groups.filter((g) => g.items.length > 0)
 }
 
 export default function Settings() {
@@ -131,40 +147,47 @@ export default function Settings() {
           </div>
         </div>
 
-        <div className="space-y-2">
-          {periods.map((p) => (
-            <div key={p.period} className="flex items-center gap-2">
-              <span className="w-14 shrink-0 text-[13px] text-[var(--text-muted)] tabular-nums">
-                第 {p.period} 节
-              </span>
-              <input
-                type="time"
-                value={p.start}
-                aria-label={`第 ${p.period} 节开始时间`}
-                onChange={(e) => {
-                  if (e.target.value) updatePeriodTime(p.period, { start: e.target.value })
-                }}
-                className="w-[104px] h-9 px-2 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[14px] tabular-nums"
-              />
-              <span className="text-[13px] text-[var(--text-faint)] shrink-0">至</span>
-              <input
-                type="time"
-                value={p.end}
-                aria-label={`第 ${p.period} 节结束时间`}
-                onChange={(e) => {
-                  if (e.target.value) updatePeriodTime(p.period, { end: e.target.value })
-                }}
-                className="w-[104px] h-9 px-2 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[14px] tabular-nums"
-              />
-              <button
-                type="button"
-                onClick={() => setPeriods(removePeriod(periods, p.period))}
-                disabled={periods.length <= 1}
-                aria-label={`删除第 ${p.period} 节`}
-                className="ml-auto w-8 h-8 shrink-0 rounded-btn flex items-center justify-center text-[var(--text-faint)] hover:text-[var(--danger)] hover:bg-[var(--surface-2)] disabled:opacity-30 transition-colors"
-              >
-                <Trash2 size={15} aria-hidden="true" />
-              </button>
+        <div className="space-y-4">
+          {groupPeriods(periods).map((group) => (
+            <div key={group.label}>
+              <div className="text-[12px] font-semibold text-[var(--text-muted)] mb-1.5 pl-1">{group.label}</div>
+              <div className="space-y-2">
+                {group.items.map((p) => (
+                  <div key={p.period} className="flex items-center gap-2">
+                    <span className="w-14 shrink-0 text-[13px] text-[var(--text-muted)] tabular-nums">
+                      第 {p.period} 节
+                    </span>
+                    <input
+                      type="time"
+                      value={p.start}
+                      aria-label={`第 ${p.period} 节开始时间`}
+                      onChange={(e) => {
+                        if (e.target.value) updatePeriodTime(p.period, { start: e.target.value })
+                      }}
+                      className="w-[104px] h-9 px-2 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[14px] tabular-nums"
+                    />
+                    <span className="text-[13px] text-[var(--text-faint)] shrink-0">至</span>
+                    <input
+                      type="time"
+                      value={p.end}
+                      aria-label={`第 ${p.period} 节结束时间`}
+                      onChange={(e) => {
+                        if (e.target.value) updatePeriodTime(p.period, { end: e.target.value })
+                      }}
+                      className="w-[104px] h-9 px-2 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[14px] tabular-nums"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setPeriods(removePeriod(periods, p.period))}
+                      disabled={periods.length <= 1}
+                      aria-label={`删除第 ${p.period} 节`}
+                      className="ml-auto w-8 h-8 shrink-0 rounded-btn flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--surface-2)] disabled:opacity-30 transition-colors"
+                    >
+                      <Trash2 size={15} aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
         </div>

@@ -141,7 +141,7 @@ function TodosMobile({ pending, completed, courseMap, onNew, openEdit, editorMod
 
       {pending.length === 0 && completed.length === 0 && (
         <div className="rounded-card bg-surface-2 p-8 text-center">
-          <p className="text-[15px] text-[var(--text-muted)]">还没有待办</p>
+          <p className="text-[15px] text-[var(--text-muted)]">还没有待办，点右上角「新建」开始</p>
         </div>
       )}
 
@@ -255,7 +255,7 @@ function TodosDesktop({ pending, completed, courseMap, courses, filterCourse, fi
 
           {pending.length === 0 && completed.length === 0 && (
             <div className="rounded-card bg-surface-2 p-12 text-center">
-              <p className="text-[15px] text-[var(--text-muted)]">没有待办</p>
+              <p className="text-[15px] text-[var(--text-muted)]">还没有待办，点左侧「新建待办」开始</p>
             </div>
           )}
         </main>

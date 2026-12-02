@@ -92,6 +92,26 @@ export interface Countdown {
   updatedAt: string
 }
 
+export interface Goal {
+  id?: number
+  isSample?: boolean
+  title: string
+  /** 重复周期 */
+  period: 'day' | 'week' | 'month'
+  /** 每个周期需要打卡的次数；1 表示按期打卡，大于 1 表示计数型 */
+  targetCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface GoalCheckin {
+  id?: number
+  goalId: number
+  /** 打卡发生在哪一天，YYYY-MM-DD */
+  date: string
+  createdAt: string
+}
+
 // ========== Dexie 数据库 ==========
 
 export class NoDelayDB extends Dexie {
@@ -101,6 +121,8 @@ export class NoDelayDB extends Dexie {
   todos!: Table<Todo, number>
   pomodoroSessions!: Table<PomodoroSession, number>
   countdowns!: Table<Countdown, number>
+  goals!: Table<Goal, number>
+  goalCheckins!: Table<GoalCheckin, number>
 
   constructor() {
     super('nodelay')
@@ -114,6 +136,11 @@ export class NoDelayDB extends Dexie {
     // v2 新增倒数日，旧数据自动保留
     this.version(2).stores({
       countdowns: '++id, date, repeatYearly',
+    })
+    // v3 新增目标与打卡记录
+    this.version(3).stores({
+      goals: '++id, period, createdAt',
+      goalCheckins: '++id, goalId, date, [goalId+date]',
     })
   }
 }

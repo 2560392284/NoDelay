@@ -138,3 +138,13 @@ export function useTodayPomodoro(todayStr: string | undefined) {
 export function useCountdowns() {
   return useLiveQuery(() => db.countdowns.toArray())
 }
+
+// ========== 目标 ==========
+
+export function useGoals() {
+  return useLiveQuery(() => db.goals.orderBy('createdAt').toArray(), [])
+}
+
+export function useGoalCheckins() {
+  return useLiveQuery(() => db.goalCheckins.toArray(), [])
+}

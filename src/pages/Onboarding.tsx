@@ -1,4 +1,5 @@
 import { GraduationCap, BookOpen, School } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { useAppStore } from '@/stores/useAppStore'
 import type { Stage } from '@/stores/useAppStore'
 
@@ -25,6 +26,13 @@ function StageCard({ icon: Icon, title, desc, onClick }: StageCardProps) {
 
 export default function Onboarding() {
   const setStage = useAppStore((s) => s.setStage)
+  const navigate = useNavigate()
+
+  // 选完学段立即进入今日页，否则用户点完卡片还停在引导页，像是没反应
+  const choose = (stage: Stage) => {
+    setStage(stage)
+    navigate('/today', { replace: true })
+  }
 
   return (
     <div className="min-h-[100dvh] bg-bg flex items-center justify-center px-6">
@@ -42,21 +50,21 @@ export default function Onboarding() {
             icon={GraduationCap}
             title="大学"
             desc="按周排课、单双周、学分记录，待办独立于课程"
-            onClick={() => setStage('university')}
+            onClick={() => choose('university')}
           />
           <StageCard
             value="senior"
             icon={BookOpen}
             title="高中"
             desc="固定每周排课，课程待办用词为「作业」"
-            onClick={() => setStage('senior')}
+            onClick={() => choose('senior')}
           />
           <StageCard
             value="junior"
             icon={School}
             title="初中"
             desc="简洁课表视图，快速录入各科作业"
-            onClick={() => setStage('junior')}
+            onClick={() => choose('junior')}
           />
         </div>
       </div>

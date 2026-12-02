@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Plus } from 'lucide-react'
-import { useTodayTodos, useCourses, useSessionsByWeek } from '@/db/repositories/queries'
+import { Link } from 'react-router-dom'
+import { Plus, Timer } from 'lucide-react'
+import { useTodayTodos, useCourses, useSessionsByWeek, useTodayPomodoro } from '@/db/repositories/queries'
 import { getMondayOf, todayStr, parseDate } from '@/lib/date'
 import { formatPeriodRange } from '@/lib/periods'
 import { COURSE_COLORS } from '@/lib/colors'
@@ -37,13 +38,23 @@ export default function Today() {
   const progress = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0
   const greeting = getGreeting()
 
+  // 今日专注：桌面端右栏用，避免整页只有两张卡片
+  const pomodoros = useTodayPomodoro(today)
+  const focusStats = useMemo(() => {
+    const list = (pomodoros ?? []).filter((p) => p.completed && p.mode === 'focus')
+    return {
+      count: list.length,
+      minutes: list.reduce((sum, p) => sum + (p.actualMinutes ?? p.plannedMinutes), 0),
+    }
+  }, [pomodoros])
+
   const openNew = () => setEditorMode({ kind: 'new' })
   const openEdit = (t: Todo) => setEditorMode({ kind: 'edit', target: t })
   const closeEditor = () => setEditorMode(null)
 
   const shared = {
     courseMap, todaySessions, todos, doneCount, totalCount, progress, greeting, today,
-    openNew, openEdit, editorMode, closeEditor,
+    openNew, openEdit, editorMode, closeEditor, focusStats,
   }
 
   return platform === 'desktop' ? <TodayDesktop {...shared} /> : <TodayMobile {...shared} />
@@ -64,11 +75,12 @@ interface TodayMobileProps {
   openEdit: (t: Todo) => void
   editorMode: TodoEditorMode
   closeEditor: () => void
+  focusStats: { count: number; minutes: number }
 }
 
 function TodayMobile({
   courseMap, todaySessions, todos, doneCount, totalCount, progress, greeting, today,
-  openNew, openEdit, editorMode, closeEditor,
+  openNew, openEdit, editorMode, closeEditor, focusStats,
 }: TodayMobileProps) {
   const R = 28
   const C = 2 * Math.PI * R
@@ -103,6 +115,9 @@ function TodayMobile({
       <CourseListMobile todaySessions={todaySessions} courseMap={courseMap} />
 
       <TodoSectionMobile todos={todos} courseMap={courseMap} openNew={openNew} openEdit={openEdit} />
+
+      {/* 移动端没有独立专注卡位，直接复用桌面那张，保证两端口径一致 */}
+      <FocusCard focusStats={focusStats} />
 
       <TodoEditor open={editorOpen} onClose={closeEditor} todo={editTarget} defaultDueDate={today} />
     </div>
@@ -154,7 +169,7 @@ function TodoSectionMobile({ todos, courseMap, openNew, openEdit }: { todos: any
       </div>
       {(!todos || todos.length === 0) ? (
         <div className="rounded-card bg-surface-2 p-6 text-center">
-          <p className="text-[14px] text-[var(--text-muted)]">今日没有待办，给自己加一个吧</p>
+          <p className="text-[14px] text-[var(--text-muted)]">今天没有待办，点右上角新建一条</p>
         </div>
       ) : (
         <div className="rounded-card bg-surface border border-[var(--border)] divide-y divide-[var(--border)]">
@@ -184,11 +199,12 @@ interface TodayDesktopProps {
   openEdit: (t: Todo) => void
   editorMode: TodoEditorMode
   closeEditor: () => void
+  focusStats: { count: number; minutes: number }
 }
 
 function TodayDesktop({
   courseMap, todaySessions, todos, doneCount, totalCount, progress, greeting, today,
-  openNew, openEdit, editorMode, closeEditor,
+  openNew, openEdit, editorMode, closeEditor, focusStats,
 }: TodayDesktopProps) {
   const R = 36
   const C = 2 * Math.PI * R
@@ -199,16 +215,11 @@ function TodayDesktop({
   return (
     <>
       <div className="space-y-5">
-        {/* 顶部：问候 + 大号进度环 */}
+        {/* 顶部：问候 + 大号进度环（进度只在环里出现一次，不再重复文案） */}
         <div className="flex items-center gap-6">
           <div className="flex-1 min-w-0">
             <div className="text-[13px] text-[var(--text-muted)]">{formatDateLabel(today)}</div>
             <h1 className="text-[28px] font-bold text-[var(--text)] mt-1">{greeting}</h1>
-            {totalCount > 0 && (
-              <div className="text-[13px] text-[var(--accent)] mt-1 tabular-nums">
-                今日进度 {progress}% · {doneCount}/{totalCount}
-              </div>
-            )}
           </div>
           {totalCount > 0 && (
             <div className="relative w-20 h-20 flex-shrink-0">
@@ -226,18 +237,41 @@ function TodayDesktop({
           )}
         </div>
 
-        {/* 2 列网格 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* 左列：今日课程 */}
+        {/* 三栏：课程 / 待办 / 专注；1280 以下退成两栏，专注卡换行占满 */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-[1fr_1.15fr_0.85fr]">
           <CourseListDesktop todaySessions={todaySessions} courseMap={courseMap} />
-
-          {/* 右列：今日待办（卡片网格） */}
           <TodoSectionDesktop todos={todos} courseMap={courseMap} openNew={openNew} openEdit={openEdit} />
+          <FocusCard focusStats={focusStats} />
         </div>
       </div>
 
       <TodoEditor open={editorOpen} onClose={closeEditor} todo={editTarget} defaultDueDate={today} />
     </>
+  )
+}
+
+function FocusCard({ focusStats }: { focusStats: { count: number; minutes: number } }) {
+  return (
+    // 两端共用：移动端和宽屏是竖排小卡；1024–1279 桌面退成两栏时卡片会占满整行，改成横排避免按钮拉成一条长条
+    <div className="rounded-card bg-surface border border-[var(--border)] p-4 flex flex-col gap-3 lg:col-span-2 lg:flex-row lg:items-center lg:justify-between lg:gap-6 xl:col-span-1 xl:flex-col xl:items-stretch xl:gap-0">
+      <div>
+        <h2 className="text-[13px] font-semibold tracking-[0.04em] text-[var(--text-muted)] uppercase">今日专注</h2>
+        <div className="flex items-baseline gap-1.5 tabular-nums mt-3">
+          <span className="text-[40px] leading-none font-bold text-[var(--accent)]">{focusStats.minutes}</span>
+          <span className="text-[13px] text-[var(--text-muted)]">分钟</span>
+          <span className="text-[13px] text-[var(--text-muted)] ml-2">{focusStats.count} 段</span>
+        </div>
+      </div>
+      <div className="lg:w-[200px] lg:shrink-0 xl:mt-auto xl:pt-3 xl:w-auto">
+        <Link
+          to="/focus"
+          className="flex items-center justify-center h-9 rounded-btn bg-[var(--accent-soft)] text-[var(--accent)] text-[13px] font-medium hover:opacity-80 transition-opacity"
+        >
+          <Timer size={15} className="mr-1.5" aria-hidden="true" />
+          开始一段专注
+        </Link>
+      </div>
+    </div>
   )
 }
 
@@ -286,7 +320,7 @@ function TodoSectionDesktop({ todos, courseMap, openNew, openEdit }: { todos: an
       </div>
       {(!todos || todos.length === 0) ? (
         <div className="py-8 text-center">
-          <p className="text-[14px] text-[var(--text-muted)]">今日没有待办</p>
+          <p className="text-[14px] text-[var(--text-muted)]">今天没有待办，点右上角新建一条</p>
         </div>
       ) : (
         <div className="space-y-1">

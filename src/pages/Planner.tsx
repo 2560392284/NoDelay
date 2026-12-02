@@ -144,7 +144,7 @@ export default function Planner() {
                 onEditTodo={openEdit}
               />
             </div>
-            <div className={isDesktop ? 'w-[280px] shrink-0' : ''}>
+            <div className={isDesktop ? 'w-[260px] shrink-0' : ''}>
               <TodoPanel
                 untimedTodos={untimedTodos}
                 courseTodos={courseTodos}
@@ -296,7 +296,7 @@ function TodoPanel({
         </div>
         {untimedTodos.length === 0 ? (
           <div className="px-4 py-8 text-center text-[13px] text-[var(--text-faint)]">
-            没有未设时刻的待办
+            还没有待办
           </div>
         ) : (
           <div className="px-2 pb-1 divide-y divide-[var(--border)]">

@@ -8,9 +8,156 @@
     <meta name="theme-color" content="#FBFAF7" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)" />
     <title>NoDelay · 学习节奏管理</title>
+    <!--
+      首屏骨架：数据库初始化在模块顶层 await，React 挂载前先显示这层占位，
+      避免用户看到纯白屏。样式内联，不依赖打包后的 CSS 是否已加载。
+      createRoot 首次渲染会清空 #root 里的这些节点。
+    -->
+    <style>
+      :root {
+        --boot-bg: #FBFAF7;
+        --boot-surface: #FFFFFF;
+        --boot-block: #EFEEE9;
+        --boot-border: #E8E6E0;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --boot-bg: #141416;
+          --boot-surface: #1C1C1F;
+          --boot-block: #26262A;
+          --boot-border: #2C2C31;
+        }
+      }
+      /* 应用 CSS 还没加载时，先抹掉 body 默认的 8px 外边距和白色底 */
+      html, body {
+        margin: 0;
+        background: var(--boot-bg);
+      }
+      .boot {
+        min-height: 100dvh;
+        background: var(--boot-bg);
+        display: flex;
+      }
+      .boot-rail {
+        display: none;
+        width: 220px;
+        flex-shrink: 0;
+        border-right: 1px solid var(--boot-border);
+        background: var(--boot-surface);
+      }
+      .boot-main {
+        flex: 1;
+        min-width: 0;
+      }
+      .boot-shell-inner {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 16px;
+        box-sizing: border-box;
+      }
+      .boot-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 20px;
+      }
+      .boot-bar,
+      .boot-ring,
+      .boot-card {
+        background: var(--boot-block);
+        animation: boot-pulse 1.4s ease-in-out infinite;
+      }
+      .boot-bar { border-radius: 6px; }
+      .boot-bar-date { width: 96px; height: 12px; }
+      .boot-bar-title { width: 150px; height: 26px; margin-top: 10px; }
+      .boot-ring { width: 80px; height: 80px; border-radius: 50%; flex-shrink: 0; }
+      .boot-grid {
+        display: grid;
+        gap: 20px;
+        grid-template-columns: 1fr;
+      }
+      .boot-card {
+        height: 160px;
+        border-radius: 16px;
+        border: 1px solid var(--boot-border);
+        background: var(--boot-surface);
+        padding: 16px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      /* 移动端今日页只有课程和待办两块，第三块跟着藏起来 */
+      .boot-card:nth-child(3) { display: none; }
+      .boot-card .boot-bar { animation: none; }
+      .boot-card .boot-bar-label { width: 64px; height: 11px; opacity: .75; }
+      .boot-card .boot-bar-line { width: 78%; height: 14px; opacity: .55; }
+      .boot-card .boot-bar-line.short { width: 52%; }
+      .boot-sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      @keyframes boot-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: .55; }
+      }
+      @media (min-width: 1024px) {
+        .boot-rail { display: block; }
+        .boot-shell-inner { padding: 24px; }
+        .boot-grid { grid-template-columns: 1fr 1.15fr 0.85fr; }
+        .boot-card { height: 219px; }
+        .boot-card:nth-child(3) { display: flex; }
+      }
+      @media (max-width: 1023px) {
+        .boot-ring { width: 64px; height: 64px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-bar, .boot-ring, .boot-card { animation: none; }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-live="polite">
+        <span class="boot-sr">正在加载 NoDelay</span>
+        <div class="boot-rail" aria-hidden="true"></div>
+        <div class="boot-main" aria-hidden="true">
+          <div class="boot-shell-inner">
+            <div class="boot-head">
+              <div>
+                <div class="boot-bar boot-bar-date"></div>
+                <div class="boot-bar boot-bar-title"></div>
+              </div>
+              <div class="boot-ring"></div>
+            </div>
+            <div class="boot-grid">
+              <div class="boot-card">
+                <div class="boot-bar boot-bar-label"></div>
+                <div class="boot-bar boot-bar-line"></div>
+                <div class="boot-bar boot-bar-line short"></div>
+              </div>
+              <div class="boot-card">
+                <div class="boot-bar boot-bar-label"></div>
+                <div class="boot-bar boot-bar-line"></div>
+                <div class="boot-bar boot-bar-line short"></div>
+              </div>
+              <div class="boot-card">
+                <div class="boot-bar boot-bar-label"></div>
+                <div class="boot-bar boot-bar-line"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

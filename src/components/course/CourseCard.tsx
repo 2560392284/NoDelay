@@ -35,12 +35,12 @@ export function CourseCard({ session, course, onClick, highlight }: CourseCardPr
         {course.name}
       </div>
       {span >= 2 && location && (
-        <div className="text-[10px] leading-[1.3] mt-0.5 break-words text-white/75">
+        <div className="text-[11px] leading-[1.3] mt-0.5 break-words text-white/90">
           {location}
         </div>
       )}
       {span >= 2 && teacher && (
-        <div className="text-[10px] leading-[1.3] mt-0.5 break-words text-white/60">
+        <div className="text-[11px] leading-[1.3] mt-0.5 break-words text-white/85">
           {teacher}
         </div>
       )}

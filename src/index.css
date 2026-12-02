@@ -43,7 +43,8 @@
   --border: #E8E6E0;
   --text: #1B1B18;
   --text-muted: #6E6C65;
-  --text-faint: #A3A199;
+  /* 白底对比度约 4.7:1：它承载日期、教室等有用信息，不能只当装饰灰 */
+  --text-faint: #767469;
   --accent: #3F6B58;
   --accent-soft: #E9F0EC;
   --danger: #B4544A;
@@ -102,7 +103,7 @@
   --border: #2C2C31;
   --text: #EDEDEA;
   --text-muted: #9A988F;
-  --text-faint: #6B6A64;
+  --text-faint: #8A8880;
   --accent: #7BAE97;
   --accent-soft: #22302A;
   --danger: #D98274;
@@ -163,7 +164,7 @@ body {
     --border: #2C2C31;
     --text: #EDEDEA;
     --text-muted: #9A988F;
-    --text-faint: #6B6A64;
+    --text-faint: #8A8880;
     --accent: #7BAE97;
     --accent-soft: #22302A;
     --danger: #D98274;

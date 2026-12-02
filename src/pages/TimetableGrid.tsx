@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Course, CourseSession } from '@/db/schema'
 import { usePeriods } from '@/lib/periods'
+import type { Period } from '@/lib/periods'
 import { getWeekDates, weekdayName, parseDate, todayStr } from '@/lib/date'
 import { CourseCard } from '@/components/course/CourseCard'
 
@@ -64,11 +65,52 @@ function layoutDay(list: SessionWithCourse[]): LaidOutSession[] {
   return result
 }
 
+/** HH:mm → 当天分钟数 */
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number)
+  return h * 60 + m
+}
+
+/**
+ * 当前时刻在网格中的纵向位置（px）
+ * 上课前或当天课程结束后返回 null，不画线
+ */
+function nowOffset(periods: Period[], nowMin: number, rowHeight: number): number | null {
+  if (periods.length === 0) return null
+  if (nowMin < toMinutes(periods[0].start)) return null
+  if (nowMin > toMinutes(periods[periods.length - 1].end)) return null
+
+  for (let i = 0; i < periods.length; i++) {
+    const start = toMinutes(periods[i].start)
+    const end = toMinutes(periods[i].end)
+    if (nowMin < end) {
+      // 落在两节之间的空档里，贴在该节顶部
+      if (nowMin <= start) return i * rowHeight
+      return i * rowHeight + ((nowMin - start) / (end - start)) * rowHeight
+    }
+  }
+  return null
+}
+
+function currentMinutes(): number {
+  const d = new Date()
+  return d.getHours() * 60 + d.getMinutes()
+}
+
 export default function TimetableGrid({ weekMonday, sessions, onSessionClick, isDesktop }: TimetableGridProps) {
   const weekDates = useMemo(() => getWeekDates(weekMonday), [weekMonday])
   const today = todayStr()
   const periods = usePeriods()
   const totalPeriods = periods.length
+  const rowHeight = 56
+
+  // 每分钟刷新一次，让「当前时刻线」跟着走
+  const [nowMin, setNowMin] = useState(currentMinutes)
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMin(currentMinutes()), 60_000)
+    return () => window.clearInterval(id)
+  }, [])
+  const nowTop = nowOffset(periods, nowMin, rowHeight)
 
   const byDay = useMemo(() => {
     const map = new Map<number, SessionWithCourse[]>()
@@ -88,15 +130,21 @@ export default function TimetableGrid({ weekMonday, sessions, onSessionClick, is
   }, [byDay])
 
   const timeColWidth = isDesktop ? 52 : 42
-  const rowHeight = 56
+  // 滚动容器有 px-4 内边距，吸附点要让开「内边距 + 冻结时间列」，列边界才刚好贴在时间列右缘
+  const edgePad = timeColWidth + 16
 
   return (
-    <div className={isDesktop ? '' : 'overflow-x-auto -mx-4 px-4'}>
+    <div className="relative">
+      <div
+        className={isDesktop ? '' : 'overflow-x-auto -mx-4 px-4 snap-x snap-mandatory'}
+        style={isDesktop ? undefined : { scrollPaddingLeft: edgePad }}
+      >
       <div className={isDesktop ? '' : 'min-w-[620px]'}>
         {/* 表头 */}
         <div className="grid mb-1"
           style={{ gridTemplateColumns: `${timeColWidth}px repeat(7, 1fr)` }}>
-          <div />
+          {/* 移动端横滑时，时间列表头跟着吸住 */}
+          <div className={isDesktop ? '' : 'sticky left-0 z-20 bg-bg'} />
           {weekDates.map((dateStr) => {
             const isToday = dateStr === today
             const d = parseDate(dateStr)
@@ -122,14 +170,14 @@ export default function TimetableGrid({ weekMonday, sessions, onSessionClick, is
         {/* 主体 */}
         <div className="grid"
           style={{ gridTemplateColumns: `${timeColWidth}px repeat(7, 1fr)` }}>
-          {/* 时间列 */}
-          <div className="flex flex-col">
+          {/* 时间列：移动端横滑时吸在左边，始终能看到第几节 */}
+          <div className={isDesktop ? 'flex flex-col' : 'flex flex-col sticky left-0 z-20 bg-bg border-r border-[var(--grid-line)]'}>
             {periods.map((p) => (
               <div key={p.period}
                 className="text-center pt-1"
                 style={{ height: rowHeight }}>
                 <div className="text-[14px] font-semibold text-[var(--text-muted)] leading-none">{p.period}</div>
-                <div className="text-[9px] text-[var(--text-faint)] tabular-nums leading-[1.35] mt-1">
+                <div className="text-[11px] text-[var(--text-muted)] tabular-nums leading-[1.25] mt-1">
                   <div>{p.start}</div>
                   <div>{p.end}</div>
                 </div>
@@ -146,7 +194,10 @@ export default function TimetableGrid({ weekMonday, sessions, onSessionClick, is
             return (
               <div
                 key={dateStr}
-                className="relative rounded-block p-[2px] border-l border-[var(--grid-line)]"
+                className={[
+                  'relative rounded-block p-[2px] border-l border-[var(--grid-line)]',
+                  isDesktop ? '' : 'snap-start',
+                ].join(' ')}
                 style={isToday ? { backgroundColor: 'color-mix(in srgb, var(--today) 7%, transparent)' } : undefined}
               >
                 {/* 背景行 */}
@@ -189,11 +240,35 @@ export default function TimetableGrid({ weekMonday, sessions, onSessionClick, is
                     )
                   })}
                 </div>
+
+                {/* 当前时刻线：只在今天这一列、且处在有课的时段内出现 */}
+                {isToday && nowTop !== null && (
+                  <div
+                    className="absolute left-0 right-0 z-20 pointer-events-none"
+                    style={{ top: nowTop }}
+                    aria-hidden="true"
+                  >
+                    <span className="absolute -left-1 -top-[3px] w-2 h-2 rounded-full bg-[var(--today)]" />
+                    <div className="h-[2px] bg-[var(--today)]" />
+                  </div>
+                )}
               </div>
             )
           })}
         </div>
       </div>
+      </div>
+      {/* 移动端右缘渐隐：提示右边还有几天可以滑 */}
+      {!isDesktop && (
+        <>
+          {/* 左缘补一条底色，盖住滚动容器 16px 内边距里透出的课程块（容器本身在 px-4 内，所以要 -left-4 出血） */}
+          <div className="pointer-events-none absolute inset-y-0 -left-4 w-4 bg-bg" aria-hidden="true" />
+          <div
+            className="pointer-events-none absolute inset-y-0 -right-4 w-8 bg-gradient-to-l from-[var(--bg)] to-transparent"
+            aria-hidden="true"
+          />
+        </>
+      )}
     </div>
   )
 }

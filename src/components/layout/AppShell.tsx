@@ -13,17 +13,20 @@ import {
   Settings as SettingsIcon,
 } from 'lucide-react'
 
-// 移动端底部 5 个 Tab
+// 移动端底部 5 个 Tab（只放已完成的页面，占位页不进底部栏）
 const mobileTabs = [
   { to: '/today', label: '今日', Icon: CalendarDays },
+  { to: '/todos', label: '待办', Icon: CheckSquare },
   { to: '/planner', label: '计划', Icon: CalendarCheck2 },
   { to: '/focus', label: '专注', Icon: Timer },
-  { to: '/goals', label: '目标', Icon: Target },
   { to: '/more', label: '更多', Icon: MoreHorizontal },
 ]
 
-// 桌面端侧边栏全部入口
-const desktopSections = [
+// 桌面端侧边栏全部入口；soon 标记尚未实现的页面，避免点进去是空页
+const desktopSections: {
+  title: string
+  items: { to: string; label: string; Icon: typeof CalendarDays; soon?: boolean }[]
+}[] = [
   {
     title: '学习',
     items: [
@@ -44,8 +47,8 @@ const desktopSections = [
   {
     title: '复盘',
     items: [
-      { to: '/diary', label: '日记', Icon: BookText },
-      { to: '/review', label: '周月总结', Icon: FileText },
+      { to: '/diary', label: '日记', Icon: BookText, soon: true },
+      { to: '/review', label: '周月总结', Icon: FileText, soon: true },
     ],
   },
   {
@@ -60,11 +63,29 @@ function NavItem({
   to,
   label,
   Icon,
+  soon,
 }: {
   to: string
   label: string
   Icon: typeof CalendarDays
+  soon?: boolean
 }) {
+  // 未实现的页面：不可点击，避免进到只有「即将推出」的空页
+  if (soon) {
+    return (
+      <div
+        aria-disabled="true"
+        className="flex items-center gap-3 px-3 py-2.5 rounded-btn text-[15px] font-medium text-[var(--text-muted)] opacity-60 cursor-default"
+      >
+        <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+        <span>{label}</span>
+        <span className="ml-auto text-[11px] px-1.5 py-0.5 rounded-tag bg-[var(--surface-2)] text-[var(--text-muted)]">
+          即将开放
+        </span>
+      </div>
+    )
+  }
+
   return (
     <NavLink
       to={to}
@@ -85,8 +106,13 @@ function NavItem({
 
 export function AppShell() {
   const { pathname } = useLocation()
-  // 课表需要更宽的画布，列表类页面保持窄栏更易读
-  const isWideLayout = pathname.startsWith('/timetable')
+  // 不同页面需要不同的画布宽度：课表要看 7 天，今日/计划要放下多栏，其余列表页保持窄栏易读
+  const PAGE_WIDTH: Record<string, string> = {
+    '/today': 'lg:max-w-[960px]',
+    '/planner': 'lg:max-w-[880px]',
+    '/timetable': 'lg:max-w-[1180px]',
+  }
+  const contentWidth = PAGE_WIDTH[pathname] ?? 'lg:max-w-[720px]'
 
   return (
     <div className="min-h-[100dvh] bg-bg text-[var(--text)]">
@@ -133,7 +159,7 @@ export function AppShell() {
         <div
           className={[
             'px-4 py-4 lg:px-6 lg:py-6 lg:mx-auto animate-[fadeInUp_180ms_var(--ease-btn)]',
-            isWideLayout ? 'lg:max-w-[1180px]' : 'lg:max-w-[720px]',
+            contentWidth,
           ].join(' ')}
         >
           <Outlet />
