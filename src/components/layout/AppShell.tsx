@@ -40,7 +40,7 @@ const desktopSections: {
     title: '专注',
     items: [
       { to: '/focus', label: '番茄钟', Icon: Timer },
-      { to: '/goals', label: '目标打卡', Icon: Target },
+      { to: '/goals', label: '目标', Icon: Target },
       { to: '/countdown', label: '倒数日', Icon: Clock },
     ],
   },

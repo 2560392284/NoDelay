@@ -10,6 +10,7 @@ import {
   Plus,
   RotateCcw,
   ShieldCheck,
+  Target,
   Trash2,
   Upload,
 } from 'lucide-react'
@@ -24,6 +25,13 @@ import {
   usePeriods,
 } from '@/lib/periods'
 import type { Period } from '@/lib/periods'
+import { useAppStore, type GoalMode } from '@/stores/useAppStore'
+
+const GOAL_MODE_OPTIONS: { v: GoalMode; label: string; hint: string }[] = [
+  { v: 'both', label: '都显示', hint: 'OKR 与习惯打卡分成两个 Tab' },
+  { v: 'okr', label: '只看 OKR', hint: '目标 + 关键结果，看长期结果' },
+  { v: 'habit', label: '只看习惯打卡', hint: '每天/每周/每月打卡与连续天数' },
+]
 
 type Action = 'import' | 'sample' | 'all'
 type BusyAction = Action | 'export' | null
@@ -69,6 +77,8 @@ function groupPeriods(periods: Period[]): { label: string; items: Period[] }[] {
 export default function Settings() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const periods = usePeriods()
+  const goalMode = useAppStore((s) => s.goalMode)
+  const setGoalMode = useAppStore((s) => s.setGoalMode)
   const [busy, setBusy] = useState<BusyAction>(null)
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null)
@@ -201,6 +211,51 @@ export default function Settings() {
             <RotateCcw size={15} aria-hidden="true" />
             恢复默认
           </Button>
+        </div>
+      </section>
+
+      <section className="rounded-card border border-[var(--border)] bg-surface p-5 mb-4">
+        <div className="flex items-start gap-3 mb-5">
+          <div className="w-10 h-10 shrink-0 rounded-btn bg-[var(--accent-soft)] flex items-center justify-center">
+            <Target size={20} className="text-[var(--accent)]" />
+          </div>
+          <div>
+            <h2 className="font-semibold text-[var(--text)]">目标方式</h2>
+            <p className="text-sm text-[var(--text-muted)] mt-1">
+              只影响目标页展示，已有数据不会删除，随时能切回来
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          {GOAL_MODE_OPTIONS.map((option) => (
+            <button
+              key={option.v}
+              type="button"
+              onClick={() => setGoalMode(option.v)}
+              aria-pressed={goalMode === option.v}
+              className={[
+                'w-full flex items-center gap-3 px-3 py-2.5 rounded-btn border text-left transition-colors',
+                goalMode === option.v
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                  : 'border-[var(--border)] hover:bg-[var(--surface-2)]',
+              ].join(' ')}
+            >
+              <span
+                className={[
+                  'w-4 h-4 shrink-0 rounded-full border-2 flex items-center justify-center',
+                  goalMode === option.v ? 'border-[var(--accent)]' : 'border-[var(--text-faint)]',
+                ].join(' ')}
+                aria-hidden="true"
+              >
+                {goalMode === option.v && <span className="w-2 h-2 rounded-full bg-[var(--accent)]" />}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[14px] font-medium text-[var(--text)]">{option.label}</span>
+                <span className="block text-[12px] text-[var(--text-muted)] mt-0.5">{option.hint}</span>
+              </span>
+            </button>
+          ))}
         </div>
       </section>
 

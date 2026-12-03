@@ -149,6 +149,18 @@ export function useGoalCheckins() {
   return useLiveQuery(() => db.goalCheckins.toArray(), [])
 }
 
+// ========== OKR ==========
+
+/** 全部目标，按创建时间正序 */
+export function useObjectives() {
+  return useLiveQuery(() => db.objectives.orderBy('createdAt').toArray(), [])
+}
+
+/** 全部关键结果，页面按 objectiveId 分组 */
+export function useKeyResults() {
+  return useLiveQuery(() => db.keyResults.toArray(), [])
+}
+
 // ========== 日记 ==========
 
 /** 全部日记，按日期倒序 */

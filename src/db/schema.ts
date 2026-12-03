@@ -112,6 +112,37 @@ export interface GoalCheckin {
   createdAt: string
 }
 
+/** OKR 周期方式：跟随学期 / 按季度 / 自定义起止 */
+export type OkrPeriodType = 'semester' | 'quarter' | 'custom'
+
+export interface Objective {
+  id?: number
+  title: string
+  /** 一句话说明为什么要做这件事，可空 */
+  description?: string
+  periodType: OkrPeriodType
+  /** YYYY-MM-DD，保存时写入快照 */
+  startDate: string
+  endDate: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface KeyResult {
+  id?: number
+  objectiveId: number
+  title: string
+  /** 起始值，默认 0；可大于目标值表示「递减型」KR */
+  startValue: number
+  targetValue: number
+  /** 当前值 */
+  currentValue: number
+  /** 单位，如「套」「小时」「%」，可空 */
+  unit?: string
+  createdAt: string
+  updatedAt: string
+}
+
 export interface Diary {
   id?: number
   /** YYYY-MM-DD，一天最多一篇 */
@@ -134,6 +165,8 @@ export class NoDelayDB extends Dexie {
   countdowns!: Table<Countdown, number>
   goals!: Table<Goal, number>
   goalCheckins!: Table<GoalCheckin, number>
+  objectives!: Table<Objective, number>
+  keyResults!: Table<KeyResult, number>
   diaries!: Table<Diary, number>
 
   constructor() {
@@ -157,6 +190,11 @@ export class NoDelayDB extends Dexie {
     // v4 新增日记
     this.version(4).stores({
       diaries: '++id, date, updatedAt',
+    })
+    // v5 新增 OKR：目标与关键结果
+    this.version(5).stores({
+      objectives: '++id, createdAt',
+      keyResults: '++id, objectiveId',
     })
   }
 }

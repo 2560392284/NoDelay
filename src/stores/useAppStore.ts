@@ -2,6 +2,14 @@ import { create } from 'zustand'
 
 export type Stage = 'university' | 'senior' | 'junior'
 export type Theme = 'light' | 'dark' | 'system'
+/** 目标页展示方式：OKR 与习惯打卡都显示 / 只看其一 */
+export type GoalMode = 'both' | 'okr' | 'habit'
+
+function readGoalMode(): GoalMode {
+  if (typeof window === 'undefined') return 'both'
+  const saved = localStorage.getItem('nodelay.goalMode')
+  return saved === 'okr' || saved === 'habit' ? saved : 'both'
+}
 
 interface AppState {
   // 学段：首次启动选择，决定课表/待办的字段可见性和文案
@@ -19,6 +27,10 @@ interface AppState {
   // 课表是否显示周末两天
   showWeekend: boolean
   setShowWeekend: (v: boolean) => void
+
+  // 目标页展示方式
+  goalMode: GoalMode
+  setGoalMode: (m: GoalMode) => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -27,6 +39,7 @@ export const useAppStore = create<AppState>((set) => ({
   theme: (typeof window !== 'undefined' && localStorage.getItem('nodelay.theme') as Theme) || 'system',
   onboarded: typeof window !== 'undefined' && localStorage.getItem('nodelay.onboarded') === 'true',
   showWeekend: typeof window === 'undefined' || localStorage.getItem('nodelay.showWeekend') !== 'false',
+  goalMode: readGoalMode(),
 
   setStage: (s) => {
     localStorage.setItem('nodelay.stage', s)
@@ -49,6 +62,11 @@ export const useAppStore = create<AppState>((set) => ({
   setShowWeekend: (v) => {
     localStorage.setItem('nodelay.showWeekend', String(v))
     set({ showWeekend: v })
+  },
+
+  setGoalMode: (m) => {
+    localStorage.setItem('nodelay.goalMode', m)
+    set({ goalMode: m })
   },
 }))
 
