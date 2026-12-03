@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Check, Pencil, Plus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, ChevronDown, Pencil, Plus } from 'lucide-react'
 import { db, type Goal, type GoalCheckin, type KeyResult, type Objective, type Semester } from '@/db/schema'
 import {
   useGoalCheckins,
@@ -31,7 +31,20 @@ import { GoalEditor } from '@/components/goal/GoalEditor'
 import { ObjectiveEditor } from '@/components/goal/ObjectiveEditor'
 import { useAppStore } from '@/stores/useAppStore'
 
-type Tab = 'okr' | 'habit'
+type Tab = 'all' | 'okr' | 'habit'
+/** 目标周期筛选：all 表示不筛周期 */
+type PeriodFilter = GoalPeriod | 'all'
+
+const TYPE_TABS: { v: Tab; label: string }[] = [
+  { v: 'all', label: '全部' },
+  { v: 'okr', label: 'OKR' },
+  { v: 'habit', label: '习惯打卡' },
+]
+
+const PERIOD_TABS: { v: PeriodFilter; label: string }[] = [
+  { v: 'all', label: '全部' },
+  ...GOAL_PERIODS.map((p) => ({ v: p.v as PeriodFilter, label: p.label })),
+]
 
 export default function Goals() {
   const today = todayStr()
@@ -43,9 +56,30 @@ export default function Goals() {
   const goalMode = useAppStore((s) => s.goalMode)
 
   const [tab, setTab] = useState<Tab>(goalMode === 'habit' ? 'habit' : 'okr')
-  const [period, setPeriod] = useState<GoalPeriod>('day')
+  const [period, setPeriod] = useState<PeriodFilter>('day')
   const [goalEditor, setGoalEditor] = useState<{ goal?: Goal } | null>(null)
   const [objectiveEditor, setObjectiveEditor] = useState<{ objective?: Objective } | null>(null)
+  const [createMenuOpen, setCreateMenuOpen] = useState(false)
+  const createMenuRef = useRef<HTMLDivElement>(null)
+
+  // 点空白处 / Esc 关闭「新建」下拉
+  useEffect(() => {
+    if (!createMenuOpen) return
+    function onPointerDown(e: PointerEvent) {
+      if (createMenuRef.current && !createMenuRef.current.contains(e.target as Node)) {
+        setCreateMenuOpen(false)
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setCreateMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [createMenuOpen])
 
   // 设置里选了单模式时，直接按该模式展示，忽略页内 Tab
   const activeTab: Tab = goalMode === 'both' ? tab : goalMode === 'okr' ? 'okr' : 'habit'
@@ -93,6 +127,15 @@ export default function Goals() {
     ? objectiveKrs(objectiveEditor.objective.id)
     : []
 
+  function handleCreate() {
+    if (activeTab === 'all') {
+      setCreateMenuOpen((v) => !v)
+      return
+    }
+    if (activeTab === 'okr') setObjectiveEditor({})
+    else setGoalEditor({})
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3">
@@ -100,30 +143,65 @@ export default function Goals() {
           <h1 className="text-2xl font-bold text-[var(--text)]">目标</h1>
           <p className="text-[13px] text-[var(--text-muted)] mt-0.5">{subtitle}</p>
         </div>
-        <Button
-          onClick={() => (activeTab === 'okr' ? setObjectiveEditor({}) : setGoalEditor({}))}
-          className="flex-shrink-0"
-        >
-          <Plus size={16} className="mr-1" aria-hidden="true" />
-          新建
-        </Button>
+        <div className="relative flex-shrink-0" ref={createMenuRef}>
+          <Button
+            onClick={handleCreate}
+            aria-haspopup={activeTab === 'all' ? 'menu' : undefined}
+            aria-expanded={activeTab === 'all' ? createMenuOpen : undefined}
+          >
+            <Plus size={16} className="mr-1" aria-hidden="true" />
+            新建
+            {activeTab === 'all' && <ChevronDown size={14} className="ml-0.5" aria-hidden="true" />}
+          </Button>
+
+          {activeTab === 'all' && createMenuOpen && (
+            <div
+              role="menu"
+              aria-label="选择新建类型"
+              className="absolute right-0 top-full mt-2 z-30 w-[168px] rounded-card border border-[var(--border)] bg-surface p-1.5 shadow-[var(--shadow-float)]"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setCreateMenuOpen(false)
+                  setObjectiveEditor({})
+                }}
+                className="w-full min-h-[44px] px-3 rounded-btn text-left text-[13px] text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
+              >
+                OKR 目标
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setCreateMenuOpen(false)
+                  setGoalEditor({})
+                }}
+                className="w-full min-h-[44px] px-3 rounded-btn text-left text-[13px] text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
+              >
+                习惯目标
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {goalMode === 'both' && (
         <div className="flex p-0.5 rounded-btn bg-[var(--surface-2)] w-fit" role="group" aria-label="目标类型">
-          {([
-            { v: 'okr' as Tab, label: 'OKR' },
-            { v: 'habit' as Tab, label: '习惯打卡' },
-          ]).map((item) => (
+          {TYPE_TABS.map((item) => (
             <button
               key={item.v}
               type="button"
-              onClick={() => setTab(item.v)}
+              onClick={() => {
+                setTab(item.v)
+                setCreateMenuOpen(false)
+              }}
               aria-pressed={activeTab === item.v}
               className={[
                 'h-8 px-4 rounded-[10px] text-[13px] font-medium transition-colors',
                 activeTab === item.v
-                  ? 'bg-surface text-[var(--text)] shadow-sm'
+                  ? 'bg-surface text-[var(--accent)] shadow-sm'
                   : 'text-[var(--text-muted)] hover:text-[var(--text)]',
               ].join(' ')}
             >
@@ -133,7 +211,7 @@ export default function Goals() {
         </div>
       )}
 
-      {activeTab === 'okr' ? (
+      {activeTab !== 'habit' && (
         <OkrSection
           objectives={objectiveList}
           semester={semester}
@@ -142,7 +220,9 @@ export default function Goals() {
           onEdit={(objective) => setObjectiveEditor({ objective })}
           onKrCommit={handleKrCommit}
         />
-      ) : (
+      )}
+
+      {activeTab !== 'okr' && (
         <HabitSection
           goals={goals ?? []}
           checkins={checkins ?? []}
@@ -159,8 +239,10 @@ export default function Goals() {
         open={goalEditor !== null}
         onClose={() => setGoalEditor(null)}
         goal={goalEditor?.goal}
-        defaultPeriod={period}
-        onSaved={setPeriod}
+        defaultPeriod={period === 'all' ? 'day' : period}
+        onSaved={(p) => {
+          if (period !== 'all') setPeriod(p)
+        }}
       />
 
       <ObjectiveEditor
@@ -192,7 +274,7 @@ function OkrSection({ objectives, semester, today, krsOf, onEdit, onKrCommit }: 
         <p className="text-[14px] text-[var(--text-muted)]">
           还没有目标。先写一个 O，再拆 2-3 个可量化的 KR
         </p>
-        <p className="text-[12px] text-[var(--text-faint)] mt-1.5">
+        <p className="text-[12px] text-[var(--text-muted)] mt-1.5">
           例如：O「数据结构能写项目」→ KR「刷完 300 道题」「手写完成 2 个小项目」
         </p>
       </div>
@@ -382,8 +464,8 @@ interface HabitSectionProps {
   goals: Goal[]
   checkins: GoalCheckin[]
   today: string
-  period: GoalPeriod
-  onPeriodChange: (period: GoalPeriod) => void
+  period: PeriodFilter
+  onPeriodChange: (period: PeriodFilter) => void
   onCheckIn: (goal: Goal) => void
   onUndo: (goal: Goal) => void
   onEdit: (goal: Goal) => void
@@ -399,12 +481,16 @@ function HabitSection({
   onUndo,
   onEdit,
 }: HabitSectionProps) {
-  const list = goals.filter((goal) => goal.period === period)
+  const list = period === 'all' ? goals : goals.filter((goal) => goal.period === period)
+  // 「全部」按周期分组展示，避免看不出某个目标属于每天/每周/每月
+  const groups = GOAL_PERIODS
+    .map((p) => ({ ...p, items: goals.filter((goal) => goal.period === p.v) }))
+    .filter((group) => group.items.length > 0)
 
   return (
     <div className="space-y-4">
       <div className="flex p-0.5 rounded-btn bg-[var(--surface-2)] w-fit" role="group" aria-label="目标周期筛选">
-        {GOAL_PERIODS.map((item) => (
+        {PERIOD_TABS.map((item) => (
           <button
             key={item.v}
             type="button"
@@ -413,7 +499,7 @@ function HabitSection({
             className={[
               'h-8 px-4 rounded-[10px] text-[13px] font-medium transition-colors',
               period === item.v
-                ? 'bg-surface text-[var(--text)] shadow-sm'
+                ? 'bg-surface text-[var(--accent)] shadow-sm'
                 : 'text-[var(--text-muted)] hover:text-[var(--text)]',
             ].join(' ')}
           >
@@ -425,8 +511,33 @@ function HabitSection({
       {list.length === 0 ? (
         <div className="rounded-card bg-surface-2 p-8 text-center">
           <p className="text-[14px] text-[var(--text-muted)]">
-            还没有{GOAL_PERIODS.find((p) => p.v === period)?.label}目标，点右上角新建一个
+            {period === 'all'
+              ? '还没有习惯目标，点右上角新建一个'
+              : `还没有${GOAL_PERIODS.find((p) => p.v === period)?.label}目标，点右上角新建一个`}
           </p>
+        </div>
+      ) : period === 'all' ? (
+        <div className="space-y-5">
+          {groups.map((group) => (
+            <section key={group.v}>
+              <h3 className="text-[12px] font-semibold tracking-[0.04em] text-[var(--text-muted)] uppercase mb-2 pl-1">
+                {group.label}
+              </h3>
+              <div className="space-y-3">
+                {group.items.map((goal) => (
+                  <GoalCard
+                    key={goal.id}
+                    goal={goal}
+                    checkins={checkins}
+                    today={today}
+                    onCheckIn={() => onCheckIn(goal)}
+                    onUndo={() => onUndo(goal)}
+                    onEdit={() => onEdit(goal)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
       ) : (
         <div className="space-y-3">

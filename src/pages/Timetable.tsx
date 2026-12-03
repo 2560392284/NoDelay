@@ -151,8 +151,9 @@ function TimetableHeader({ semester, weekNum, isCurrentWeek, onPrev, onNext, onJ
         <button
           type="button"
           onClick={onPrev}
+          disabled={weekNum <= 1}
           aria-label="上一周"
-          className="w-9 h-9 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
+          className="w-10 h-10 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-30 transition-colors"
         >
           <ChevronLeft size={18} aria-hidden="true" />
         </button>
@@ -161,7 +162,7 @@ function TimetableHeader({ semester, weekNum, isCurrentWeek, onPrev, onNext, onJ
           onClick={onNext}
           disabled={weekNum >= totalWeeks}
           aria-label="下一周"
-          className="w-9 h-9 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-30 transition-colors"
+          className="w-10 h-10 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-30 transition-colors"
         >
           <ChevronRight size={18} aria-hidden="true" />
         </button>
@@ -175,7 +176,7 @@ function TimetableHeader({ semester, weekNum, isCurrentWeek, onPrev, onNext, onJ
             aria-label="编辑课表"
             aria-expanded={settingsOpen}
             title="编辑课表"
-            className="w-9 h-9 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
+            className="w-10 h-10 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
           >
             <Settings2 size={18} aria-hidden="true" />
           </button>
@@ -297,7 +298,7 @@ function DetailContent({ session, course, onEditCourse }: DetailProps) {
       <div className="flex items-center gap-3 rounded-card bg-[var(--surface-2)] p-3">
         <div className="w-1.5 h-10 rounded-btn flex-shrink-0" style={{ backgroundColor: color }} />
         <div className="flex-1 min-w-0">
-          <div className="text-[16px] font-bold truncate" style={{ color }}>{course.name}</div>
+          <div className="text-[16px] font-bold truncate text-[var(--text)]">{course.name}</div>
         </div>
       </div>
 
@@ -368,7 +369,7 @@ function TodayPanel({ sessions }: { sessions: any[] }) {
               <div key={s.id ?? idx} className="flex items-start gap-2">
                 <div className="w-1 h-8 rounded-btn flex-shrink-0 mt-0.5" style={{ backgroundColor: color }} />
                 <div className="flex-1 min-w-0">
-                  <div className="text-[14px] font-semibold truncate" style={{ color }}>{s.course?.name ?? '未知'}</div>
+                  <div className="text-[14px] font-semibold truncate text-[var(--text)]">{s.course?.name ?? '未知'}</div>
                   <div className="text-[12px] text-[var(--text-muted)] tabular-nums">{formatPeriodRange(s.startPeriod, s.endPeriod)}</div>
                   {s.location && <div className="text-[11px] text-[var(--text-faint)] truncate">{s.location}</div>}
                 </div>

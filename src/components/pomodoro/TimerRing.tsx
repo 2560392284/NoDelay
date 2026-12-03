@@ -18,9 +18,9 @@ export function TimerRing({ size = 240 }: TimerRingProps) {
   const seconds = remainingSec % 60
   const timeStr = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 
-  // 按当前模式的完整时长算进度，短休/长休不再沿用 25 分钟
+  // 环表示「剩余时间」：待机时是满环，随时间收缩，待机也能看到完整圆环
   const totalSec = MODE_MINUTES[mode] * 60
-  const progress = totalSec > 0 ? 1 - remainingSec / totalSec : 0
+  const progress = totalSec > 0 ? remainingSec / totalSec : 0
 
   // 圆参数
   const strokeWidth = 8

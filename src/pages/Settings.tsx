@@ -7,6 +7,7 @@ import {
   Download,
   Eraser,
   Loader2,
+  Palette,
   Plus,
   RotateCcw,
   ShieldCheck,
@@ -25,12 +26,18 @@ import {
   usePeriods,
 } from '@/lib/periods'
 import type { Period } from '@/lib/periods'
-import { useAppStore, type GoalMode } from '@/stores/useAppStore'
+import { useAppStore, type GoalMode, type Theme } from '@/stores/useAppStore'
 
 const GOAL_MODE_OPTIONS: { v: GoalMode; label: string; hint: string }[] = [
   { v: 'both', label: '都显示', hint: 'OKR 与习惯打卡分成两个 Tab' },
   { v: 'okr', label: '只看 OKR', hint: '目标 + 关键结果，看长期结果' },
   { v: 'habit', label: '只看习惯打卡', hint: '每天/每周/每月打卡与连续天数' },
+]
+
+const THEME_OPTIONS: { v: Theme; label: string; hint: string }[] = [
+  { v: 'system', label: '跟随系统', hint: '跟随手机或电脑的深色模式自动切换' },
+  { v: 'light', label: '浅色', hint: '始终使用浅色界面' },
+  { v: 'dark', label: '深色', hint: '始终使用深色界面' },
 ]
 
 type Action = 'import' | 'sample' | 'all'
@@ -79,6 +86,8 @@ export default function Settings() {
   const periods = usePeriods()
   const goalMode = useAppStore((s) => s.goalMode)
   const setGoalMode = useAppStore((s) => s.setGoalMode)
+  const theme = useAppStore((s) => s.theme)
+  const setTheme = useAppStore((s) => s.setTheme)
   const [busy, setBusy] = useState<BusyAction>(null)
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null)
@@ -163,35 +172,38 @@ export default function Settings() {
               <div className="text-[12px] font-semibold text-[var(--text-muted)] mb-1.5 pl-1">{group.label}</div>
               <div className="space-y-2">
                 {group.items.map((p) => (
-                  <div key={p.period} className="flex items-center gap-2">
-                    <span className="w-14 shrink-0 text-[13px] text-[var(--text-muted)] tabular-nums">
+                  <div key={p.period} className="flex items-start gap-2">
+                    <span className="w-14 shrink-0 pt-2 text-[13px] text-[var(--text-muted)] tabular-nums">
                       第 {p.period} 节
                     </span>
-                    <input
-                      type="time"
-                      value={p.start}
-                      aria-label={`第 ${p.period} 节开始时间`}
-                      onChange={(e) => {
-                        if (e.target.value) updatePeriodTime(p.period, { start: e.target.value })
-                      }}
-                      className="w-[104px] h-9 px-2 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[14px] tabular-nums"
-                    />
-                    <span className="text-[13px] text-[var(--text-faint)] shrink-0">至</span>
-                    <input
-                      type="time"
-                      value={p.end}
-                      aria-label={`第 ${p.period} 节结束时间`}
-                      onChange={(e) => {
-                        if (e.target.value) updatePeriodTime(p.period, { end: e.target.value })
-                      }}
-                      className="w-[104px] h-9 px-2 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[14px] tabular-nums"
-                    />
+                    {/* 320px 窄屏放不下两个时间框，改为上下两行，避免整页横向滚动 */}
+                    <div className="flex flex-1 min-w-0 items-center gap-1.5 max-[359px]:flex-col max-[359px]:items-stretch">
+                      <input
+                        type="time"
+                        value={p.start}
+                        aria-label={`第 ${p.period} 节开始时间`}
+                        onChange={(e) => {
+                          if (e.target.value) updatePeriodTime(p.period, { start: e.target.value })
+                        }}
+                        className="flex-1 min-w-0 h-9 px-2 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[13px] tabular-nums"
+                      />
+                      <span className="text-[12px] text-[var(--text-faint)] shrink-0 max-[359px]:hidden">至</span>
+                      <input
+                        type="time"
+                        value={p.end}
+                        aria-label={`第 ${p.period} 节结束时间`}
+                        onChange={(e) => {
+                          if (e.target.value) updatePeriodTime(p.period, { end: e.target.value })
+                        }}
+                        className="flex-1 min-w-0 h-9 px-2 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[13px] tabular-nums"
+                      />
+                    </div>
                     <button
                       type="button"
                       onClick={() => setPeriods(removePeriod(periods, p.period))}
                       disabled={periods.length <= 1}
                       aria-label={`删除第 ${p.period} 节`}
-                      className="ml-auto w-8 h-8 shrink-0 rounded-btn flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--surface-2)] disabled:opacity-30 transition-colors"
+                      className="w-9 h-9 shrink-0 rounded-btn flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--surface-2)] disabled:opacity-30 transition-colors"
                     >
                       <Trash2 size={15} aria-hidden="true" />
                     </button>
@@ -257,6 +269,42 @@ export default function Settings() {
             </button>
           ))}
         </div>
+      </section>
+
+      <section className="rounded-card border border-[var(--border)] bg-surface p-5 mb-4">
+        <div className="flex items-start gap-3 mb-5">
+          <div className="w-10 h-10 shrink-0 rounded-btn bg-[var(--accent-soft)] flex items-center justify-center">
+            <Palette size={20} className="text-[var(--accent)]" />
+          </div>
+          <div>
+            <h2 className="font-semibold text-[var(--text)]">外观</h2>
+            <p className="text-sm text-[var(--text-muted)] mt-1">
+              默认跟随系统，也可以固定使用浅色或深色
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="主题">
+          {THEME_OPTIONS.map((option) => (
+            <button
+              key={option.v}
+              type="button"
+              onClick={() => setTheme(option.v)}
+              aria-pressed={theme === option.v}
+              className={[
+                'h-10 rounded-btn border text-[13px] font-medium transition-colors',
+                theme === option.v
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-2)]',
+              ].join(' ')}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-[var(--text-muted)] mt-3">
+          {THEME_OPTIONS.find((option) => option.v === theme)?.hint}
+        </p>
       </section>
 
       <section className="rounded-card border border-[var(--border)] bg-surface p-5 mb-4">

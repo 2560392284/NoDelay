@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import type { Course, CourseSession } from '@/db/schema'
 import { usePeriods } from '@/lib/periods'
@@ -142,16 +142,29 @@ export default function TimetableGrid({ weekMonday, sessions, onSessionClick, on
   // 滚动容器有 px-4 内边距，吸附点要让开「内边距 + 冻结时间列」，列边界才刚好贴在时间列右缘
   const edgePad = timeColWidth + 16
 
+  // 移动端首次进入 / 切换周时，把「今天」那一列滚到时间列右侧，避免打开课表看不到今天
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const todayColRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (isDesktop) return
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const col = todayColRef.current
+    // 这一周没有「今天」时回到周一，避免沿用上一周的滚动位置
+    scroller.scrollTo({ left: col ? Math.max(0, col.offsetLeft - edgePad) : 0 })
+  }, [weekMonday, isDesktop, edgePad, showWeekend])
+
   return (
     <div className="relative">
       <div
+        ref={scrollRef}
         className={isDesktop ? '' : 'overflow-x-auto -mx-4 px-4 snap-x snap-mandatory'}
         style={isDesktop ? undefined : { scrollPaddingLeft: edgePad }}
       >
       <div className={isDesktop ? '' : showWeekend ? 'min-w-[620px]' : 'min-w-[460px]'}>
         {/* 表头 */}
         <div className="grid mb-1"
-          style={{ gridTemplateColumns: `${timeColWidth}px repeat(7, 1fr)` }}>
+          style={{ gridTemplateColumns: `${timeColWidth}px repeat(${weekDates.length}, 1fr)` }}>
           {/* 移动端横滑时，时间列表头跟着吸住 */}
           <div className={isDesktop ? '' : 'sticky left-0 z-20 bg-bg'} />
           {weekDates.map((dateStr) => {
@@ -178,7 +191,7 @@ export default function TimetableGrid({ weekMonday, sessions, onSessionClick, on
 
         {/* 主体 */}
         <div className="grid"
-          style={{ gridTemplateColumns: `${timeColWidth}px repeat(7, 1fr)` }}>
+          style={{ gridTemplateColumns: `${timeColWidth}px repeat(${weekDates.length}, 1fr)` }}>
           {/* 时间列：移动端横滑时吸在左边，始终能看到第几节 */}
           <div className={isDesktop ? 'flex flex-col' : 'flex flex-col sticky left-0 z-20 bg-bg border-r border-[var(--grid-line)]'}>
             {periods.map((p) => (
@@ -203,6 +216,7 @@ export default function TimetableGrid({ weekMonday, sessions, onSessionClick, on
             return (
               <div
                 key={dateStr}
+                ref={isToday ? todayColRef : undefined}
                 className={[
                   'relative rounded-block p-[2px] border-l border-[var(--grid-line)]',
                   isDesktop ? '' : 'snap-start',
@@ -284,7 +298,7 @@ export default function TimetableGrid({ weekMonday, sessions, onSessionClick, on
           {/* 左缘补一条底色，盖住滚动容器 16px 内边距里透出的课程块（容器本身在 px-4 内，所以要 -left-4 出血） */}
           <div className="pointer-events-none absolute inset-y-0 -left-4 w-4 bg-bg" aria-hidden="true" />
           <div
-            className="pointer-events-none absolute inset-y-0 -right-4 w-8 bg-gradient-to-l from-[var(--bg)] to-transparent"
+            className="pointer-events-none absolute inset-y-0 -right-4 w-5 bg-gradient-to-l from-[var(--bg)] to-transparent"
             aria-hidden="true"
           />
         </>

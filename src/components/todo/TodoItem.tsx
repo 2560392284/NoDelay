@@ -110,7 +110,7 @@ export function TodoItem({ todo, course, onToggle, onEdit, compact = false }: To
         <button
           type="button"
           onClick={onEdit}
-          className="w-9 h-9 flex-shrink-0 rounded-btn flex items-center justify-center text-[var(--text-faint)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
+          className="w-10 h-10 flex-shrink-0 rounded-btn flex items-center justify-center text-[var(--text-faint)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
           aria-label={`编辑待办：${todo.title}`}
         >
           <Pencil size={14} aria-hidden="true" />

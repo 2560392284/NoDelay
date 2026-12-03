@@ -53,6 +53,11 @@ export default function Planner() {
     () => (semester ? getWeekNumber(semester.startDate, weekMonday) : 1),
     [semester, weekMonday]
   )
+  // 当前自然周的周次，用于隐藏「回到本周」并限制翻周范围
+  const currentWeekNum = useMemo(
+    () => (semester ? getWeekNumber(semester.startDate, new Date()) : 1),
+    [semester]
+  )
 
   // 待办按日期分组，周视图与日视图共用
   const todosByDate = useMemo(() => {
@@ -126,6 +131,9 @@ export default function Planner() {
       <WeekSwitcher
         weekNum={weekNum}
         semesterTotalWeeks={semester.totalWeeks}
+        isCurrentWeek={weekNum === currentWeekNum}
+        canPrev={weekNum > 1}
+        canNext={weekNum < semester.totalWeeks}
         onPrev={() => shiftWeek(-7)}
         onNext={() => shiftWeek(7)}
         onJumpToToday={() => setSelectedDate(todayStr())}
@@ -194,7 +202,7 @@ function ViewToggle({ value, onChange }: { value: ViewMode; onChange: (v: ViewMo
           className={[
             'h-8 px-3.5 rounded-[10px] text-[13px] font-medium transition-colors',
             value === item.v
-              ? 'bg-surface text-[var(--text)] shadow-sm'
+              ? 'bg-surface text-[var(--accent)] shadow-sm'
               : 'text-[var(--text-muted)] hover:text-[var(--text)]',
           ].join(' ')}
         >

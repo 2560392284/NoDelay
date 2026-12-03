@@ -16,7 +16,7 @@ export function PlaceholderPage({ title, icon: Icon, description }: PlaceholderP
         title={title}
         description={description}
         action={
-          <Button variant="secondary" size="sm">
+          <Button variant="secondary" size="sm" disabled>
             即将推出
           </Button>
         }

@@ -371,7 +371,7 @@ export function CourseEditor({ open, onClose, semesterId, editTarget, totalWeeks
                       onClick={() => duplicateSegment(index)}
                       aria-label={`复制时间段 ${index + 1}`}
                       title="复制时间段"
-                      className="w-8 h-8 rounded-btn flex items-center justify-center text-[var(--text-faint)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
+                      className="w-9 h-9 rounded-btn flex items-center justify-center text-[var(--text-faint)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
                     >
                       <Copy size={14} aria-hidden="true" />
                     </button>
@@ -380,7 +380,7 @@ export function CourseEditor({ open, onClose, semesterId, editTarget, totalWeeks
                       onClick={() => removeSegment(index)}
                       aria-label={`删除时间段 ${index + 1}`}
                       title="删除时间段"
-                      className="w-8 h-8 rounded-btn flex items-center justify-center text-[var(--text-faint)] hover:text-[var(--danger)] hover:bg-[var(--surface-2)] transition-colors"
+                      className="w-9 h-9 rounded-btn flex items-center justify-center text-[var(--text-faint)] hover:text-[var(--danger)] hover:bg-[var(--surface-2)] transition-colors"
                     >
                       <Trash2 size={14} aria-hidden="true" />
                     </button>

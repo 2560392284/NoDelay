@@ -131,7 +131,7 @@ function CourseListMobile({ todaySessions, courseMap }: { todaySessions: any[]; 
         今日课程
       </h2>
       {todaySessions.length === 0 ? (
-        <div className="rounded-card bg-surface-2 p-4 text-center text-[13px] text-[var(--text-faint)]">今天没有课</div>
+        <div className="rounded-card bg-surface-2 p-4 text-center text-[13px] text-[var(--text-muted)]">今天没有课</div>
       ) : (
         <div className="space-y-2">
           {todaySessions.map((s) => {
@@ -142,7 +142,7 @@ function CourseListMobile({ todaySessions, courseMap }: { todaySessions: any[]; 
                 <div className="flex items-center gap-3">
                   <div className="w-1 h-10 rounded-btn flex-shrink-0" style={{ backgroundColor: COURSE_COLORS[course.color] }} />
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-[15px]" style={{ color: COURSE_COLORS[course.color] }}>{course.name}</div>
+                    <div className="font-semibold text-[15px] text-[var(--text)]">{course.name}</div>
                     <div className="text-[12px] text-[var(--text-muted)] tabular-nums mt-0.5">
                       {formatPeriodRange(s.startPeriod, s.endPeriod)}{s.location && ` · ${s.location}`}
                     </div>
@@ -163,7 +163,7 @@ function TodoSectionMobile({ todos, courseMap, openNew, openEdit }: { todos: any
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-[13px] font-semibold tracking-[0.04em] text-[var(--text-muted)] uppercase">今日待办</h2>
         <button onClick={openNew}
-          className="h-7 px-2.5 rounded-btn text-[12px] text-[var(--accent)] font-medium hover:bg-[var(--accent-soft)] transition-colors flex items-center gap-1">
+          className="h-10 px-3 -mr-1 rounded-btn text-[13px] text-[var(--accent)] font-medium hover:bg-[var(--accent-soft)] transition-colors flex items-center gap-1">
           <Plus size={14} /> 新建
         </button>
       </div>
@@ -294,7 +294,7 @@ function CourseListDesktop({ todaySessions, courseMap }: { todaySessions: any[];
                 </div>
                 <div className="w-1 h-8 rounded-btn flex-shrink-0" style={{ backgroundColor: COURSE_COLORS[course.color] }} />
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-[14px]" style={{ color: COURSE_COLORS[course.color] }}>{course.name}</div>
+                  <div className="font-semibold text-[14px] text-[var(--text)]">{course.name}</div>
                   <div className="text-[12px] text-[var(--text-muted)] truncate">
                     {s.location} {course.teacher && `· ${course.teacher}`}
                   </div>
@@ -314,7 +314,7 @@ function TodoSectionDesktop({ todos, courseMap, openNew, openEdit }: { todos: an
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-[13px] font-semibold tracking-[0.04em] text-[var(--text-muted)] uppercase">今日待办</h2>
         <button onClick={openNew}
-          className="h-7 px-2.5 rounded-btn text-[12px] text-[var(--accent)] font-medium hover:bg-[var(--accent-soft)] transition-colors flex items-center gap-1">
+          className="h-10 px-3 -mr-1 rounded-btn text-[13px] text-[var(--accent)] font-medium hover:bg-[var(--accent-soft)] transition-colors flex items-center gap-1">
           <Plus size={14} /> 新建
         </button>
       </div>

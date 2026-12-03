@@ -32,12 +32,13 @@ interface ReviewEditorState {
   defaultContent?: string
 }
 
+// 情绪色同样走低饱和路线，白字对比度均 ≥ 4.5:1
 const MOOD_COLORS: Record<Diary['mood'], string> = {
-  1: '#ef4444',
-  2: '#f97316',
-  3: '#64748b',
-  4: '#22c55e',
-  5: '#0ea5e9',
+  1: '#9B4A42',
+  2: '#A8623C',
+  3: '#6E6C65',
+  4: '#3F6B58',
+  5: '#56738D',
 }
 
 const MOOD_LABELS: Record<Diary['mood'], string> = {
@@ -125,7 +126,7 @@ export default function DiaryPage() {
             className={[
               'h-8 px-4 rounded-[10px] text-[13px] font-medium transition-colors',
               tab === item.v
-                ? 'bg-surface text-[var(--text)] shadow-sm'
+                ? 'bg-surface text-[var(--accent)] shadow-sm'
                 : 'text-[var(--text-muted)] hover:text-[var(--text)]',
             ].join(' ')}
           >

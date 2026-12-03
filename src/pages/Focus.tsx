@@ -88,7 +88,7 @@ function FocusMobile({ status, mode, setMode, start, pause, resume, reset, compl
             disabled={isRunning || isPaused}
             title={isRunning || isPaused ? '计时进行中，暂停或结束后可切换模式' : undefined}
             className={[
-              'h-9 px-4 rounded-btn text-[13px] font-medium transition-colors',
+              'h-10 px-4 rounded-btn text-[13px] font-medium transition-colors whitespace-nowrap',
               mode === m.v ? 'bg-[var(--accent)] text-[var(--surface)]' : 'bg-[var(--surface-2)] text-[var(--text-muted)]',
               isRunning || isPaused ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-90',
             ].join(' ')}
@@ -100,13 +100,14 @@ function FocusMobile({ status, mode, setMode, start, pause, resume, reset, compl
 
       <TimerRing size={240} />
 
-      <div className="h-6 text-[14px] text-[var(--text-muted)]">{renderStatus(status)}</div>
-
-      {/* 结束提示：读屏可播报 */}
-      <div role="status" aria-live="polite" className="min-h-[20px]">
-        {notice && (
-          <p className="text-[14px] text-[var(--accent)] font-medium">{notice}</p>
-        )}
+      <div className="flex flex-col items-center gap-1">
+        <div className="text-[14px] text-[var(--text-muted)]">{renderStatus(status)}</div>
+        {/* 结束提示：读屏可播报 */}
+        <div role="status" aria-live="polite" className="min-h-[20px]">
+          {notice && (
+            <p className="text-[14px] text-[var(--accent)] font-medium">{notice}</p>
+          )}
+        </div>
       </div>
 
       <div className="flex items-center gap-3">
@@ -121,13 +122,6 @@ function FocusMobile({ status, mode, setMode, start, pause, resume, reset, compl
         {isRunning && <Button onClick={pause} size="lg"><Pause size={20} className="mr-1" aria-hidden="true" /> 暂停</Button>}
         {isPaused && <Button onClick={resume} size="lg"><Play size={20} className="mr-1" aria-hidden="true" /> 继续</Button>}
         {status === 'finished' && <Button onClick={() => reset()} size="lg"><RotateCcw size={20} className="mr-1" aria-hidden="true" /> 重置</Button>}
-
-        {status === 'idle' && (
-          <Button variant="ghost" size="md" onClick={() => reset()}
-            className="!h-11 !w-11 !px-0 !rounded-full" aria-label="重置计时">
-            <RotateCcw size={18} aria-hidden="true" />
-          </Button>
-        )}
       </div>
 
       <div className="w-full max-w-md mt-4 rounded-card bg-surface border border-[var(--border)] p-4">
@@ -175,11 +169,12 @@ function FocusDesktop({ status, mode, setMode, start, pause, resume, reset, comp
 
       <TimerRing size={320} />
 
-      <div className="text-[15px] text-[var(--text-muted)]">{renderStatus(status)}</div>
-
-      {/* 结束提示：读屏可播报 */}
-      <div role="status" aria-live="polite" className="min-h-[20px] text-center">
-        {notice && <p className="text-[14px] text-[var(--accent)] font-medium">{notice}</p>}
+      <div className="flex flex-col items-center gap-1">
+        <div className="text-[15px] text-[var(--text-muted)]">{renderStatus(status)}</div>
+        {/* 结束提示：读屏可播报 */}
+        <div role="status" aria-live="polite" className="min-h-[20px] text-center">
+          {notice && <p className="text-[14px] text-[var(--accent)] font-medium">{notice}</p>}
+        </div>
       </div>
 
       <div className="flex items-center gap-3">

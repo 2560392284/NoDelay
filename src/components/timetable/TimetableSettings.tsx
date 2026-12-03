@@ -182,7 +182,7 @@ export function TimetableSettings({ open, onClose, semester }: TimetableSettings
           type="button"
           onClick={onClose}
           aria-label="关闭"
-          className="w-8 h-8 -mr-2 rounded-btn flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
+          className="w-9 h-9 -mr-2 rounded-btn flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
         >
           <X size={16} aria-hidden="true" />
         </button>

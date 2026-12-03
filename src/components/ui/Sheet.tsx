@@ -56,7 +56,7 @@ export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="-mr-2 -mt-1 w-9 h-9 flex-shrink-0 rounded-btn flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
+            className="-mr-2 -mt-1 w-10 h-10 flex-shrink-0 rounded-btn flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
           >
             <X size={18} aria-hidden="true" />
           </button>
