@@ -1,6 +1,6 @@
 import { db } from './schema'
 import { disableSampleSeed } from './seed'
-import type { Countdown, Course, CourseSession, Goal, GoalCheckin, KeyResult, Objective, PomodoroSession, Semester, Todo } from './schema'
+import type { Countdown, Course, CourseSession, Diary, Goal, GoalCheckin, KeyResult, Objective, PomodoroSession, Review, Semester, Todo } from './schema'
 
 interface BackupData {
   semesters: Semester[]
@@ -13,6 +13,8 @@ interface BackupData {
   goalCheckins: GoalCheckin[]
   objectives: Objective[]
   keyResults: KeyResult[]
+  diaries: Diary[]
+  reviews: Review[]
 }
 
 type FieldType = 'number' | 'string' | 'boolean' | 'number[]'
@@ -28,6 +30,8 @@ const requiredFields: Record<keyof BackupData, Record<string, FieldType>> = {
   goalCheckins: { id: 'number', goalId: 'number', date: 'string', createdAt: 'string' },
   objectives: { id: 'number', title: 'string', periodType: 'string', startDate: 'string', endDate: 'string', createdAt: 'string', updatedAt: 'string' },
   keyResults: { id: 'number', objectiveId: 'number', title: 'string', startValue: 'number', targetValue: 'number', currentValue: 'number', createdAt: 'string', updatedAt: 'string' },
+  diaries: { id: 'number', date: 'string', content: 'string', mood: 'number', createdAt: 'string', updatedAt: 'string' },
+  reviews: { id: 'number', period: 'string', startDate: 'string', endDate: 'string', content: 'string', createdAt: 'string', updatedAt: 'string' },
 }
 
 const optionalFields: Record<keyof BackupData, Record<string, FieldType>> = {
@@ -41,6 +45,8 @@ const optionalFields: Record<keyof BackupData, Record<string, FieldType>> = {
   goalCheckins: {},
   objectives: { description: 'string' },
   keyResults: { unit: 'string' },
+  diaries: {},
+  reviews: {},
 }
 
 function matchesType(value: unknown, type: FieldType) {
@@ -72,6 +78,8 @@ function validateSemantics(data: BackupData) {
   collectIds('goalCheckins', data.goalCheckins)
   const objectiveIds = collectIds('objectives', data.objectives)
   collectIds('keyResults', data.keyResults)
+  collectIds('diaries', data.diaries)
+  collectIds('reviews', data.reviews)
 
   for (const semester of data.semesters) {
     ensure(Number.isInteger(semester.totalWeeks) && semester.totalWeeks > 0, 'totalWeeks 必须为正整数')
@@ -121,6 +129,16 @@ function validateSemantics(data: BackupData) {
     ensure(Number.isFinite(kr.targetValue), 'keyResults.targetValue 必须为数字')
     ensure(Number.isFinite(kr.currentValue), 'keyResults.currentValue 必须为数字')
   }
+  for (const diary of data.diaries) {
+    ensure(/^\d{4}-\d{2}-\d{2}$/.test(diary.date), 'diaries.date 格式应为 YYYY-MM-DD')
+    ensure([1, 2, 3, 4, 5].includes(diary.mood), 'diaries.mood 必须为 1 至 5')
+  }
+  for (const review of data.reviews) {
+    ensure(['week', 'month'].includes(review.period), 'reviews.period 不受支持')
+    ensure(/^\d{4}-\d{2}-\d{2}$/.test(review.startDate), 'reviews.startDate 格式应为 YYYY-MM-DD')
+    ensure(/^\d{4}-\d{2}-\d{2}$/.test(review.endDate), 'reviews.endDate 格式应为 YYYY-MM-DD')
+    ensure(review.endDate >= review.startDate, 'reviews 的结束日期不能早于开始日期')
+  }
 }
 
 function parseBackup(json: string): BackupData {
@@ -146,6 +164,10 @@ function parseBackup(json: string): BackupData {
   // OKR 两张表同样是后加的，旧备份按空数组处理
   if (data.objectives === undefined) data.objectives = []
   if (data.keyResults === undefined) data.keyResults = []
+  // 日记也是后加的，旧备份缺少该字段时按空数组处理
+  if (data.diaries === undefined) data.diaries = []
+  // 周月总结同样是后加的，旧备份按空数组处理
+  if (data.reviews === undefined) data.reviews = []
   for (const table of Object.keys(requiredFields) as Array<keyof BackupData>) {
     const rows = data[table]
     if (!Array.isArray(rows)) throw new Error(`备份文件无效：缺少 ${table} 数据`)
@@ -169,7 +191,7 @@ function parseBackup(json: string): BackupData {
 }
 
 export async function exportBackup() {
-  const [semesters, courses, courseSessions, todos, pomodoroSessions, countdowns, goals, goalCheckins, objectives, keyResults] = await Promise.all([
+  const [semesters, courses, courseSessions, todos, pomodoroSessions, countdowns, goals, goalCheckins, objectives, keyResults, diaries, reviews] = await Promise.all([
     db.semesters.toArray(),
     db.courses.toArray(),
     db.courseSessions.toArray(),
@@ -180,19 +202,21 @@ export async function exportBackup() {
     db.goalCheckins.toArray(),
     db.objectives.toArray(),
     db.keyResults.toArray(),
+    db.diaries.toArray(),
+    db.reviews.toArray(),
   ])
 
   return JSON.stringify({
     version: 1,
     exportedAt: new Date().toISOString(),
-    data: { semesters, courses, courseSessions, todos, pomodoroSessions, countdowns, goals, goalCheckins, objectives, keyResults },
+    data: { semesters, courses, courseSessions, todos, pomodoroSessions, countdowns, goals, goalCheckins, objectives, keyResults, diaries, reviews },
   }, null, 2)
 }
 
 export async function importBackup(json: string) {
-  const { semesters, courses, courseSessions, todos, pomodoroSessions, countdowns, goals, goalCheckins, objectives, keyResults } = parseBackup(json)
+  const { semesters, courses, courseSessions, todos, pomodoroSessions, countdowns, goals, goalCheckins, objectives, keyResults, diaries, reviews } = parseBackup(json)
 
-  await db.transaction('rw', [db.semesters, db.courses, db.courseSessions, db.todos, db.pomodoroSessions, db.countdowns, db.goals, db.goalCheckins, db.objectives, db.keyResults], async () => {
+  await db.transaction('rw', [db.semesters, db.courses, db.courseSessions, db.todos, db.pomodoroSessions, db.countdowns, db.goals, db.goalCheckins, db.objectives, db.keyResults, db.diaries, db.reviews], async () => {
     await Promise.all([
       db.semesters.clear(),
       db.courses.clear(),
@@ -204,6 +228,8 @@ export async function importBackup(json: string) {
       db.goalCheckins.clear(),
       db.objectives.clear(),
       db.keyResults.clear(),
+      db.diaries.clear(),
+      db.reviews.clear(),
     ])
     await Promise.all([
       db.semesters.bulkAdd(semesters),
@@ -216,13 +242,15 @@ export async function importBackup(json: string) {
       db.goalCheckins.bulkAdd(goalCheckins),
       db.objectives.bulkAdd(objectives),
       db.keyResults.bulkAdd(keyResults),
+      db.diaries.bulkAdd(diaries),
+      db.reviews.bulkAdd(reviews),
     ])
   })
   disableSampleSeed()
 }
 
 export async function clearAllData() {
-  await db.transaction('rw', [db.semesters, db.courses, db.courseSessions, db.todos, db.pomodoroSessions, db.countdowns, db.goals, db.goalCheckins, db.objectives, db.keyResults], async () => {
+  await db.transaction('rw', [db.semesters, db.courses, db.courseSessions, db.todos, db.pomodoroSessions, db.countdowns, db.goals, db.goalCheckins, db.objectives, db.keyResults, db.diaries, db.reviews], async () => {
     await Promise.all([
       db.semesters.clear(),
       db.courses.clear(),
@@ -234,6 +262,8 @@ export async function clearAllData() {
       db.goalCheckins.clear(),
       db.objectives.clear(),
       db.keyResults.clear(),
+      db.diaries.clear(),
+      db.reviews.clear(),
     ])
   })
   disableSampleSeed()

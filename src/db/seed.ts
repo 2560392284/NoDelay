@@ -106,6 +106,4 @@ export async function seedIfEmpty() {
       updatedAt: now,
     },
   ])
-
-  console.log('[seed] 示例数据已创建')
 }

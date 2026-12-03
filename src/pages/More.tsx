@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { LayoutGrid, CheckSquare, BookText, FileText, Settings as SettingsIcon, Clock, Target } from 'lucide-react'
+import { LayoutGrid, CheckSquare, BookText, Settings as SettingsIcon, Clock, Target } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 interface MoreItemProps {
@@ -56,8 +56,7 @@ export default function More() {
         <MoreItem to="/todos" icon={CheckSquare} label="全部待办" />
         <MoreItem to="/goals" icon={Target} label="目标" />
         <MoreItem to="/countdown" icon={Clock} label="倒数日" />
-        <MoreItem to="/diary" icon={BookText} label="日记" soon />
-        <MoreItem to="/review" icon={FileText} label="周月总结" soon />
+        <MoreItem to="/diary" icon={BookText} label="日记与总结" />
         <MoreItem to="/settings" icon={SettingsIcon} label="设置" />
       </div>
     </div>

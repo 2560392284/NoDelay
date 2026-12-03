@@ -44,7 +44,7 @@ interface Confirmation {
 const confirmationText: Record<Action, { title: string; description: string; confirm: string }> = {
   import: {
     title: '用备份替换当前数据？',
-    description: '当前的课程、课段、待办和专注记录将被备份内容替换，且无法撤销。建议先导出当前数据。',
+    description: '当前的课程、课表、待办、专注、目标、日记与总结等数据库内容将被备份替换，且无法撤销。界面与节次设置不受影响，建议先导出当前数据。',
     confirm: '确认替换',
   },
   sample: {
@@ -54,7 +54,7 @@ const confirmationText: Record<Action, { title: string; description: string; con
   },
   all: {
     title: '清空全部数据？',
-    description: '所有课程、课段、待办和专注记录都会被永久删除，且无法撤销。请先确认已经导出备份。',
+    description: '所有课程、课表、待办、专注、目标、日记与总结等数据库内容都会被永久删除，且无法撤销。界面与节次设置会保留。请先确认已经导出备份。',
     confirm: '全部清空',
   },
 }
@@ -267,7 +267,7 @@ export default function Settings() {
           <div>
             <h2 className="font-semibold text-[var(--text)]">备份与恢复</h2>
             <p className="text-sm text-[var(--text-muted)] mt-1">
-              备份包含课程、课段、待办和专注记录。换设备或清理浏览器数据前，请先导出。
+              备份包含课程、课表、待办、专注、目标、日记与总结等数据库内容；不含主题、学段和节次设置。换设备或清理浏览器数据前，请先导出。
             </p>
           </div>
         </div>
@@ -310,7 +310,7 @@ export default function Settings() {
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <div className="font-medium text-[var(--danger)]">清空全部数据</div>
-              <div className="text-sm text-[var(--text-muted)]">永久删除所有课程、待办和专注记录</div>
+              <div className="text-sm text-[var(--text-muted)]">永久删除课程、待办、目标、日记与总结等数据库内容，保留界面与节次设置</div>
             </div>
             <Button variant="danger" onClick={() => { setNotice(null); setConfirmation({ action: 'all' }) }} disabled={busy !== null} className="gap-2 lg:shrink-0">
               <Trash2 size={18} />

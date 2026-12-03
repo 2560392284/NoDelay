@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../schema'
+import type { ReviewPeriod } from '../schema'
 import { parseDate } from '../../lib/date'
 
 // ========== 学期 ==========
@@ -185,4 +186,35 @@ export function useRecentDiaries(days = 14) {
     const cutoffStr = cutoff.toISOString().slice(0, 10)
     return db.diaries.where('date').aboveOrEqual(cutoffStr).reverse().toArray()
   }, [days])
+}
+
+// ========== 周月总结 ==========
+
+/** 某一类总结，按周期起点倒序 */
+export function useReviews(period: ReviewPeriod) {
+  return useLiveQuery(async () => {
+    const list = await db.reviews.where('period').equals(period).toArray()
+    return list.sort((a, b) => b.startDate.localeCompare(a.startDate))
+  }, [period])
+}
+
+/** 某个周期的总结，同一周期最多一篇 */
+export function useReviewByRange(period: ReviewPeriod, startDate: string) {
+  return useLiveQuery(
+    () => db.reviews.where('[period+startDate]').equals([period, startDate]).first(),
+    [period, startDate]
+  )
+}
+
+/** 总结统计需要的数据源，统计逻辑放在 lib/review 里保持可测试 */
+export function useReviewSourceData() {
+  return useLiveQuery(async () => {
+    const [todos, pomodoros, checkins, diaries] = await Promise.all([
+      db.todos.toArray(),
+      db.pomodoroSessions.toArray(),
+      db.goalCheckins.toArray(),
+      db.diaries.toArray(),
+    ])
+    return { todos, pomodoros, checkins, diaries }
+  }, [])
 }

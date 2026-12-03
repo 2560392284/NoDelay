@@ -38,6 +38,21 @@ describe('exportBackup', () => {
       createdAt: now,
       updatedAt: now,
     })
+    const diaryId = await db.diaries.add({
+      date: '2026-12-03',
+      content: '今天完成了课表设置。',
+      mood: 4,
+      createdAt: now,
+      updatedAt: now,
+    })
+    const reviewId = await db.reviews.add({
+      period: 'week',
+      startDate: '2026-11-30',
+      endDate: '2026-12-06',
+      content: '本周完成了日记与总结合并。',
+      createdAt: now,
+      updatedAt: now,
+    })
 
     const backup = JSON.parse(await exportBackup())
 
@@ -51,6 +66,10 @@ describe('exportBackup', () => {
     expect(backup.data.pomodoroSessions[0].id).toBe(pomodoroId)
     expect(backup.data.countdowns).toHaveLength(1)
     expect(backup.data.countdowns[0].id).toBe(countdownId)
+    expect(backup.data.diaries).toHaveLength(1)
+    expect(backup.data.diaries[0].id).toBe(diaryId)
+    expect(backup.data.reviews).toHaveLength(1)
+    expect(backup.data.reviews[0].id).toBe(reviewId)
 
     for (const table of Object.values(backup.data) as Array<Array<{ id: number }>>) {
       for (const record of table) {
@@ -84,6 +103,8 @@ describe('importBackup', () => {
     expect(await db.todos.toArray()).toEqual(expected.todos)
     expect(await db.pomodoroSessions.toArray()).toEqual(expected.pomodoroSessions)
     expect(await db.countdowns.toArray()).toEqual(expected.countdowns)
+    expect(await db.diaries.toArray()).toEqual(expected.diaries)
+    expect(await db.reviews.toArray()).toEqual(expected.reviews)
   })
 
   it('rejects a damaged backup without changing current data', async () => {
@@ -146,6 +167,38 @@ describe('clearAllData', () => {
       createdAt: now,
       updatedAt: now,
     })
+    await db.diaries.add({
+      date: '2026-12-03',
+      content: '一条应被清空的日记',
+      mood: 3,
+      createdAt: now,
+      updatedAt: now,
+    })
+    await db.reviews.add({
+      period: 'week',
+      startDate: '2026-11-30',
+      endDate: '2026-12-06',
+      content: '一条应被清空的总结',
+      createdAt: now,
+      updatedAt: now,
+    })
+    const objectiveId = await db.objectives.add({
+      title: '学期目标',
+      periodType: 'semester',
+      startDate: '2026-09-01',
+      endDate: '2027-01-20',
+      createdAt: now,
+      updatedAt: now,
+    })
+    await db.keyResults.add({
+      objectiveId,
+      title: '完成复习',
+      startValue: 0,
+      targetValue: 10,
+      currentValue: 0,
+      createdAt: now,
+      updatedAt: now,
+    })
 
     await clearAllData()
 
@@ -157,6 +210,10 @@ describe('clearAllData', () => {
     expect(await db.countdowns.count()).toBe(0)
     expect(await db.goals.count()).toBe(0)
     expect(await db.goalCheckins.count()).toBe(0)
+    expect(await db.objectives.count()).toBe(0)
+    expect(await db.keyResults.count()).toBe(0)
+    expect(await db.diaries.count()).toBe(0)
+    expect(await db.reviews.count()).toBe(0)
   })
 })
 
@@ -272,5 +329,136 @@ describe('goals in backup', () => {
     })
 
     await expect(importBackup(broken)).rejects.toThrow('打卡记录关联的目标不存在')
+  })
+})
+
+describe('diaries in backup', () => {
+  it('keeps diaries across export and import', async () => {
+    const diaryId = await db.diaries.add({
+      date: '2026-12-03',
+      content: '今天完成了日记备份。',
+      mood: 5,
+      createdAt: now,
+      updatedAt: now,
+    })
+
+    const backup = await exportBackup()
+    await clearAllData()
+    await importBackup(backup)
+
+    expect(await db.diaries.toArray()).toEqual([
+      {
+        id: diaryId,
+        date: '2026-12-03',
+        content: '今天完成了日记备份。',
+        mood: 5,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ])
+  })
+
+  it('accepts an older backup that has no diary table', async () => {
+    const legacy = JSON.stringify({
+      version: 1,
+      data: { semesters: [], courses: [], courseSessions: [], todos: [], pomodoroSessions: [], countdowns: [] },
+    })
+
+    await expect(importBackup(legacy)).resolves.toBeUndefined()
+    expect(await db.diaries.count()).toBe(0)
+  })
+
+  it('rejects an invalid diary without changing current data', async () => {
+    await db.diaries.add({
+      date: '2026-12-03',
+      content: '应保留的日记',
+      mood: 3,
+      createdAt: now,
+      updatedAt: now,
+    })
+    const before = await db.diaries.toArray()
+    const broken = JSON.stringify({
+      version: 1,
+      data: {
+        semesters: [], courses: [], courseSessions: [], todos: [], pomodoroSessions: [], countdowns: [],
+        diaries: [{ id: 1, date: '2026/12/03', content: '格式错误', mood: 3, createdAt: now, updatedAt: now }],
+      },
+    })
+
+    await expect(importBackup(broken)).rejects.toThrow('diaries.date 格式应为 YYYY-MM-DD')
+    expect(await db.diaries.toArray()).toEqual(before)
+  })
+})
+
+describe('reviews in backup', () => {
+  it('keeps reviews across export and import', async () => {
+    const reviewId = await db.reviews.add({
+      period: 'month',
+      startDate: '2026-12-01',
+      endDate: '2026-12-31',
+      content: '本月完成了日记与总结页面。',
+      createdAt: now,
+      updatedAt: now,
+    })
+
+    const backup = await exportBackup()
+    await clearAllData()
+    await importBackup(backup)
+
+    expect(await db.reviews.toArray()).toEqual([
+      {
+        id: reviewId,
+        period: 'month',
+        startDate: '2026-12-01',
+        endDate: '2026-12-31',
+        content: '本月完成了日记与总结页面。',
+        createdAt: now,
+        updatedAt: now,
+      },
+    ])
+  })
+
+  it('accepts an older backup that has no review table', async () => {
+    const legacy = JSON.stringify({
+      version: 1,
+      data: { semesters: [], courses: [], courseSessions: [], todos: [], pomodoroSessions: [], countdowns: [] },
+    })
+
+    await expect(importBackup(legacy)).resolves.toBeUndefined()
+    expect(await db.reviews.count()).toBe(0)
+  })
+
+  it('rejects an invalid review period without changing current data', async () => {
+    await db.reviews.add({
+      period: 'week',
+      startDate: '2026-11-30',
+      endDate: '2026-12-06',
+      content: '应保留的总结',
+      createdAt: now,
+      updatedAt: now,
+    })
+    const before = await db.reviews.toArray()
+    const broken = JSON.stringify({
+      version: 1,
+      data: {
+        semesters: [], courses: [], courseSessions: [], todos: [], pomodoroSessions: [], countdowns: [],
+        reviews: [{ id: 1, period: 'quarter', startDate: '2026-10-01', endDate: '2026-12-31', content: '周期错误', createdAt: now, updatedAt: now }],
+      },
+    })
+
+    await expect(importBackup(broken)).rejects.toThrow('reviews.period 不受支持')
+    expect(await db.reviews.toArray()).toEqual(before)
+  })
+
+  it('rejects a review whose end date is before its start date', async () => {
+    const broken = JSON.stringify({
+      version: 1,
+      data: {
+        semesters: [], courses: [], courseSessions: [], todos: [], pomodoroSessions: [], countdowns: [],
+        reviews: [{ id: 1, period: 'week', startDate: '2026-12-06', endDate: '2026-11-30', content: '日期反了', createdAt: now, updatedAt: now }],
+      },
+    })
+
+    await expect(importBackup(broken)).rejects.toThrow('结束日期不能早于开始日期')
   })
 })

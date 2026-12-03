@@ -154,6 +154,21 @@ export interface Diary {
   updatedAt: string
 }
 
+/** 总结周期：周总结 / 月总结 */
+export type ReviewPeriod = 'week' | 'month'
+
+export interface Review {
+  id?: number
+  period: ReviewPeriod
+  /** 周期起点：周为周一，月为 1 号，YYYY-MM-DD */
+  startDate: string
+  /** 周期终点：周为周日，月为月末，YYYY-MM-DD */
+  endDate: string
+  content: string
+  createdAt: string
+  updatedAt: string
+}
+
 // ========== Dexie 数据库 ==========
 
 export class NoDelayDB extends Dexie {
@@ -168,6 +183,7 @@ export class NoDelayDB extends Dexie {
   objectives!: Table<Objective, number>
   keyResults!: Table<KeyResult, number>
   diaries!: Table<Diary, number>
+  reviews!: Table<Review, number>
 
   constructor() {
     super('nodelay')
@@ -195,6 +211,10 @@ export class NoDelayDB extends Dexie {
     this.version(5).stores({
       objectives: '++id, createdAt',
       keyResults: '++id, objectiveId',
+    })
+    // v6 新增周/月总结；同一周期只允许一篇
+    this.version(6).stores({
+      reviews: '++id, period, startDate, &[period+startDate]',
     })
   }
 }

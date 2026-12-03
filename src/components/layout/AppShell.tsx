@@ -8,7 +8,6 @@ import {
   LayoutGrid,
   CheckSquare,
   BookText,
-  FileText,
   Clock,
   Settings as SettingsIcon,
 } from 'lucide-react'
@@ -47,8 +46,7 @@ const desktopSections: {
   {
     title: '复盘',
     items: [
-      { to: '/diary', label: '日记', Icon: BookText, soon: true },
-      { to: '/review', label: '周月总结', Icon: FileText, soon: true },
+      { to: '/diary', label: '日记与总结', Icon: BookText },
     ],
   },
   {

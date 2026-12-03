@@ -20,8 +20,6 @@ import Countdown from '@/pages/Countdown'
 import Focus from '@/pages/Focus'
 import Diary from '@/pages/Diary'
 import DiaryEdit from '@/pages/DiaryEdit'
-import Review from '@/pages/Review'
-import ReviewEdit from '@/pages/ReviewEdit'
 import Import from '@/pages/Import'
 import Settings from '@/pages/Settings'
 import More from '@/pages/More'
@@ -66,8 +64,8 @@ export default function App() {
           <Route path="/countdown" element={<Countdown />} />
           <Route path="/diary" element={<Diary />} />
           <Route path="/diary/edit" element={<DiaryEdit />} />
-          <Route path="/review" element={<Review />} />
-          <Route path="/review/edit" element={<ReviewEdit />} />
+          {/* 周月总结已合并进日记页，旧地址统一跳转 */}
+          <Route path="/review" element={<Navigate to="/diary?tab=week" replace />} />
           <Route path="/import" element={<Import />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/more" element={<More />} />
