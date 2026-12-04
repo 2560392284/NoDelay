@@ -109,6 +109,7 @@ export function AppShell() {
     '/today': 'lg:max-w-[960px]',
     '/planner': 'lg:max-w-[880px]',
     '/timetable': 'lg:max-w-[1180px]',
+    '/import': 'lg:max-w-[860px]',
   }
   const contentWidth = PAGE_WIDTH[pathname] ?? 'lg:max-w-[720px]'
 

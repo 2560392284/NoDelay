@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Clock, MapPin, BookOpen, CalendarRange, ChevronLeft, ChevronRight, Settings2, User } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Clock, MapPin, BookOpen, CalendarRange, ChevronLeft, ChevronRight, Settings2, Upload, User } from 'lucide-react'
 import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { CourseEditor } from '@/components/course/CourseEditor'
@@ -166,6 +167,16 @@ function TimetableHeader({ semester, weekNum, isCurrentWeek, onPrev, onNext, onJ
         >
           <ChevronRight size={18} aria-hidden="true" />
         </button>
+
+        {/* 导入课表：从文本或截图批量录入 */}
+        <Link
+          to="/import"
+          aria-label="导入课表"
+          title="导入课表"
+          className="w-10 h-10 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
+        >
+          <Upload size={18} aria-hidden="true" />
+        </Link>
 
         {/* 编辑课表：弹窗锚定在这个按钮下方 */}
         <div className="relative">

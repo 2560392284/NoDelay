@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { LayoutGrid, CheckSquare, BookText, Settings as SettingsIcon, Clock, Target, Upload } from 'lucide-react'
+import { LayoutGrid, CheckSquare, BookText, Settings as SettingsIcon, Clock, Target } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 interface MoreItemProps {
@@ -52,7 +52,6 @@ export default function More() {
       <h1 className="text-2xl font-bold mb-6">更多</h1>
       <div className="space-y-3">
         <MoreItem to="/timetable" icon={LayoutGrid} label="课表管理" />
-        <MoreItem to="/import" icon={Upload} label="导入课表" soon />
         <MoreItem to="/todos" icon={CheckSquare} label="全部待办" />
         <MoreItem to="/goals" icon={Target} label="目标" />
         <MoreItem to="/countdown" icon={Clock} label="倒数日" />
