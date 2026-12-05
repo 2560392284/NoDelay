@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Outlet, NavLink, Link, useLocation } from 'react-router-dom'
 import {
   CalendarDays,
@@ -11,6 +12,10 @@ import {
   Clock,
   Settings as SettingsIcon,
 } from 'lucide-react'
+import { ReminderBanner } from '@/components/ui/ReminderBanner'
+import { useTodoReminders } from '@/hooks/useTodoReminders'
+import { usePomodoroReminder } from '@/hooks/usePomodoroReminder'
+import { useTimerStore } from '@/stores/useTimerStore'
 
 // 移动端底部 5 个 Tab（只放已完成的页面，占位页不进底部栏）
 const mobileTabs = [
@@ -104,6 +109,22 @@ function NavItem({
 
 export function AppShell() {
   const { pathname } = useLocation()
+
+  // 计时器全局运行：离开专注页后仍能按时结束并触发提醒
+  useEffect(() => {
+    const id = window.setInterval(() => useTimerStore.getState().tick(), 1000)
+    const handleVisible = () => useTimerStore.getState().tick()
+    document.addEventListener('visibilitychange', handleVisible)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', handleVisible)
+    }
+  }, [])
+
+  // 待办到点提醒与番茄钟结束提醒
+  useTodoReminders()
+  usePomodoroReminder()
+
   // 不同页面需要不同的画布宽度：课表要看 7 天，今日/计划要放下多栏，其余列表页保持窄栏易读
   const PAGE_WIDTH: Record<string, string> = {
     '/today': 'lg:max-w-[960px]',
@@ -204,6 +225,8 @@ export function AppShell() {
           ))}
         </div>
       </nav>
+
+      <ReminderBanner />
     </div>
   )
 }

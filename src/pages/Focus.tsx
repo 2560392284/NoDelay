@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Play, Pause, Square, RotateCcw } from 'lucide-react'
 import { TimerRing } from '@/components/pomodoro/TimerRing'
 import { Button } from '@/components/ui/Button'
 import { useTimerStore, MODE_MINUTES } from '@/stores/useTimerStore'
 import { useTodayPomodoro } from '@/db/repositories/queries'
 import { todayStr } from '@/lib/date'
+import { primeAudio } from '@/lib/notify'
 import { usePlatform } from '@/hooks/usePlatform'
 
 const MODES: { v: 'focus' | 'shortBreak' | 'longBreak'; label: string; min: number }[] = [
@@ -22,16 +23,8 @@ export default function Focus() {
   const pause = useTimerStore((s) => s.pause)
   const resume = useTimerStore((s) => s.resume)
   const reset = useTimerStore((s) => s.reset)
-  const tick = useTimerStore((s) => s.tick)
   const todayPomodoros = useTodayPomodoro(todayStr())
-  const intervalRef = useRef<number | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-
-  // tick 循环
-  useEffect(() => {
-    intervalRef.current = window.setInterval(() => tick(), 1000)
-    return () => { if (intervalRef.current) window.clearInterval(intervalRef.current) }
-  }, [tick])
 
   // 结束时给出可被读屏播报的提示，替代阻塞式 alert
   useEffect(() => {
@@ -47,8 +40,14 @@ export default function Focus() {
   const isRunning = status === 'running'
   const isPaused = status === 'paused'
 
+  // 点击开始属于用户手势，顺便解锁音频，结束时的提示音才不会被浏览器拦截
+  const handleStart = () => {
+    primeAudio()
+    start()
+  }
+
   const shared = {
-    status, mode, setMode, start, pause, resume, reset,
+    status, mode, setMode, start: handleStart, pause, resume, reset,
     completedToday, totalMinutes, MODES, isRunning, isPaused, notice,
   }
 

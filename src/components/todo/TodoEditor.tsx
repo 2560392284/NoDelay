@@ -75,14 +75,20 @@ export function TodoEditor({
     if (!title.trim()) return
     setSaving(true)
     const now = new Date().toISOString()
+    const nextDueDate = scope === 'daily' && dueDate ? dueDate : undefined
+    // 时刻依赖日期才有意义，没选日期就清空
+    const nextDueAt = scope === 'daily' && dueDate && dueTime ? dueTime : undefined
+    // 截止时间改过就重新允许提醒；沿用原值则保留已提醒标记
+    const dueChanged = nextDueDate !== todo?.dueDate || nextDueAt !== todo?.dueAt
+
     const data: Omit<Todo, 'id'> = {
       title: title.trim(),
       note: note.trim() || undefined,
       scope,
       courseId: scope === 'course' && courseId ? (courseId as number) : undefined,
-      dueDate: scope === 'daily' && dueDate ? dueDate : undefined,
-      // 时刻依赖日期才有意义，没选日期就清空
-      dueAt: scope === 'daily' && dueDate && dueTime ? dueTime : undefined,
+      dueDate: nextDueDate,
+      dueAt: nextDueAt,
+      reminded: dueChanged ? false : todo?.reminded,
       priority,
       done: todo?.done ?? false,
       doneAt: todo?.doneAt,
@@ -230,7 +236,7 @@ export function TodoEditor({
                   className="w-full h-11 px-3 rounded-input bg-[var(--surface-2)] border border-transparent focus:border-[var(--accent)] outline-none text-[15px] disabled:opacity-50"
                 />
                 <p className="text-[11px] text-[var(--text-faint)] mt-1">
-                  {dueDate ? '填了时刻后会显示在计划页时间轴上' : '先选日期再填时刻'}
+                  {dueDate ? '到点会提醒，并显示在计划时间轴上' : '先选日期再填时刻'}
                 </p>
               </div>
             </div>

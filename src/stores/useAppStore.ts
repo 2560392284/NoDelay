@@ -11,6 +11,12 @@ function readGoalMode(): GoalMode {
   return saved === 'okr' || saved === 'habit' ? saved : 'both'
 }
 
+/** 提醒开关默认开启，只有显式存过 false 才关闭 */
+function readFlag(key: string): boolean {
+  if (typeof window === 'undefined') return true
+  return localStorage.getItem(key) !== 'false'
+}
+
 interface AppState {
   // 学段：首次启动选择，决定课表/待办的字段可见性和文案
   stage: Stage | null
@@ -31,6 +37,12 @@ interface AppState {
   // 目标页展示方式
   goalMode: GoalMode
   setGoalMode: (m: GoalMode) => void
+
+  // 提醒：系统通知与提示音
+  notificationsEnabled: boolean
+  setNotificationsEnabled: (v: boolean) => void
+  soundEnabled: boolean
+  setSoundEnabled: (v: boolean) => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -40,6 +52,8 @@ export const useAppStore = create<AppState>((set) => ({
   onboarded: typeof window !== 'undefined' && localStorage.getItem('nodelay.onboarded') === 'true',
   showWeekend: typeof window === 'undefined' || localStorage.getItem('nodelay.showWeekend') !== 'false',
   goalMode: readGoalMode(),
+  notificationsEnabled: readFlag('nodelay.notifications'),
+  soundEnabled: readFlag('nodelay.sound'),
 
   setStage: (s) => {
     localStorage.setItem('nodelay.stage', s)
@@ -67,6 +81,16 @@ export const useAppStore = create<AppState>((set) => ({
   setGoalMode: (m) => {
     localStorage.setItem('nodelay.goalMode', m)
     set({ goalMode: m })
+  },
+
+  setNotificationsEnabled: (v) => {
+    localStorage.setItem('nodelay.notifications', String(v))
+    set({ notificationsEnabled: v })
+  },
+
+  setSoundEnabled: (v) => {
+    localStorage.setItem('nodelay.sound', String(v))
+    set({ soundEnabled: v })
   },
 }))
 

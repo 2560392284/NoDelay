@@ -1,6 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
+  Bell,
+  BellRing,
   CheckCircle2,
   Clock,
   Database,
@@ -18,6 +20,11 @@ import {
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { clearAllData, clearSampleData, exportBackup, importBackup } from '@/db/backup'
+import {
+  fireReminder,
+  notificationPermission,
+  requestNotificationPermission,
+} from '@/lib/notify'
 import {
   appendPeriod,
   removePeriod,
@@ -39,6 +46,55 @@ const THEME_OPTIONS: { v: Theme; label: string; hint: string }[] = [
   { v: 'light', label: '浅色', hint: '始终使用浅色界面' },
   { v: 'dark', label: '深色', hint: '始终使用深色界面' },
 ]
+
+const PERMISSION_TEXT: Record<NotificationPermission | 'unsupported', string> = {
+  granted: '已授权，提醒时会发送系统通知',
+  denied: '已被浏览器拒绝，请在网站设置里重新允许',
+  default: '尚未授权，点击右侧按钮开启',
+  unsupported: '当前浏览器不支持系统通知，仍会显示页面内提醒',
+}
+
+/** 设置页的开关行 */
+function ToggleRow({
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  label: string
+  hint: string
+  checked: boolean
+  onChange: (value: boolean) => void
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div className="min-w-0">
+        <div className="font-medium text-[var(--text)]">{label}</div>
+        <div className="text-sm text-[var(--text-muted)] mt-0.5">{hint}</div>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        onClick={() => onChange(!checked)}
+        className={[
+          'relative w-11 h-6 shrink-0 rounded-full border transition-colors',
+          checked
+            ? 'bg-[var(--accent)] border-[var(--accent)]'
+            : 'bg-[var(--surface-2)] border-[var(--border)]',
+        ].join(' ')}
+      >
+        <span
+          className={[
+            'absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform',
+            checked ? 'translate-x-5' : 'translate-x-0',
+          ].join(' ')}
+        />
+      </button>
+    </div>
+  )
+}
 
 type Action = 'import' | 'sample' | 'all'
 type BusyAction = Action | 'export' | null
@@ -88,9 +144,46 @@ export default function Settings() {
   const setGoalMode = useAppStore((s) => s.setGoalMode)
   const theme = useAppStore((s) => s.theme)
   const setTheme = useAppStore((s) => s.setTheme)
+  const notificationsEnabled = useAppStore((s) => s.notificationsEnabled)
+  const setNotificationsEnabled = useAppStore((s) => s.setNotificationsEnabled)
+  const soundEnabled = useAppStore((s) => s.soundEnabled)
+  const setSoundEnabled = useAppStore((s) => s.setSoundEnabled)
+  const [permission, setPermission] = useState(notificationPermission())
+  const [requesting, setRequesting] = useState(false)
   const [busy, setBusy] = useState<BusyAction>(null)
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null)
+
+  // 用户可能在浏览器设置里改了权限，回到页面时刷新一次状态
+  useEffect(() => {
+    const refresh = () => setPermission(notificationPermission())
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [])
+
+  async function handleEnableNotifications() {
+    setRequesting(true)
+    try {
+      setPermission(await requestNotificationPermission())
+    } finally {
+      setRequesting(false)
+    }
+  }
+
+  function handleTestReminder() {
+    fireReminder(
+      {
+        title: '提醒测试',
+        body: '看到这条说明页面内提醒正常；授权系统通知后还会收到一条系统通知。',
+        tag: 'nodelay-test',
+      },
+      { sound: true }
+    )
+  }
 
   function updatePeriodTime(period: number, patch: { start?: string; end?: string }) {
     setPeriods(periods.map((p) => (p.period === period ? { ...p, ...patch } : p)))
@@ -304,6 +397,65 @@ export default function Settings() {
         </div>
         <p className="text-xs text-[var(--text-muted)] mt-3">
           {THEME_OPTIONS.find((option) => option.v === theme)?.hint}
+        </p>
+      </section>
+
+      <section className="rounded-card border border-[var(--border)] bg-surface p-5 mb-4">
+        <div className="flex items-start gap-3 mb-5">
+          <div className="w-10 h-10 shrink-0 rounded-btn bg-[var(--accent-soft)] flex items-center justify-center">
+            <Bell size={20} className="text-[var(--accent)]" />
+          </div>
+          <div>
+            <h2 className="font-semibold text-[var(--text)]">提醒</h2>
+            <p className="text-sm text-[var(--text-muted)] mt-1">
+              待办到点、番茄钟结束时提醒；提醒需要应用保持打开
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="rounded-btn border border-[var(--border)] px-3 py-3 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="font-medium text-[var(--text)] text-[14px]">系统通知权限</div>
+              <p className="text-[12px] text-[var(--text-muted)] mt-0.5">{PERMISSION_TEXT[permission]}</p>
+            </div>
+            {permission === 'default' && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleEnableNotifications}
+                disabled={requesting}
+                className="shrink-0"
+              >
+                {requesting ? '请求中…' : '开启'}
+              </Button>
+            )}
+          </div>
+
+          <ToggleRow
+            label="系统通知"
+            hint="已授权时，提醒会同时出现在系统通知里"
+            checked={notificationsEnabled}
+            onChange={setNotificationsEnabled}
+          />
+          <ToggleRow
+            label="提示音"
+            hint="番茄钟结束时播放两声提示音"
+            checked={soundEnabled}
+            onChange={setSoundEnabled}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 mt-4">
+          <Button variant="secondary" size="sm" onClick={handleTestReminder} className="gap-1.5">
+            <BellRing size={15} aria-hidden="true" />
+            发送测试提醒
+          </Button>
+          <span className="text-xs text-[var(--text-muted)]">同时验证页面横幅、系统通知与提示音</span>
+        </div>
+
+        <p className="text-xs text-[var(--text-muted)] mt-3">
+          关闭浏览器或标签页后，Web 版无法在后台唤醒，这是浏览器限制；应用内切页不会影响番茄钟计时。
         </p>
       </section>
 

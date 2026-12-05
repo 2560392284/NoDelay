@@ -38,7 +38,7 @@ const optionalFields: Record<keyof BackupData, Record<string, FieldType>> = {
   semesters: { isSample: 'boolean' },
   courses: { isSample: 'boolean', teacher: 'string' },
   courseSessions: { weeks: 'number[]', location: 'string', teacher: 'string' },
-  todos: { isSample: 'boolean', courseId: 'number', note: 'string', dueDate: 'string', dueAt: 'string', doneAt: 'string' },
+  todos: { isSample: 'boolean', courseId: 'number', note: 'string', dueDate: 'string', dueAt: 'string', doneAt: 'string', reminded: 'boolean' },
   pomodoroSessions: { courseId: 'number', todoId: 'number', actualMinutes: 'number' },
   countdowns: { isSample: 'boolean', note: 'string' },
   goals: { isSample: 'boolean' },

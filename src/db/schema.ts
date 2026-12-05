@@ -62,6 +62,8 @@ export interface Todo {
   priority: 0 | 1 | 2
   done: boolean
   doneAt?: string
+  /** 截止时刻已提醒过，避免重复弹 */
+  reminded?: boolean
   createdAt: string
   updatedAt: string
 }
