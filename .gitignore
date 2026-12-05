@@ -1,33 +1,35 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# 构建产物
+build/
+.gradle/
+.kotlin/
+app/release/
+captures/
+.cxx/
 
-node_modules
-dist
-dist-ssr
-*.local
+# 本地配置与密钥（绝不入库）
+local.properties
+*.jks
+*.keystore
+keystore.properties
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 杂项
+*.hprof
+*.apk
+*.aab
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
 
-# 项目本地目录（工具缓存、截图）
+# 旧 Web 版可能残留的本地目录
 .screenshots/
-.trae/*
-!.trae/documents/
-.trae-html-share-packages/
 .npm-cache/
+.trae-html-share-packages/
+*.log
 *.tmp
 Thumbs.db
+
+# Trae workspace metadata
+.trae/
