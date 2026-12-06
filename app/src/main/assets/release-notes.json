@@ -1,22 +1,18 @@
 {
-  "versionCode": 15,
-  "versionName": "0.1.5",
+  "versionCode": 16,
+  "versionName": "0.1.6",
   "notes": {
     "zh": [
-      "新增本地待办：按今天、接下来、没有日期、已完成分组，可勾选完成并设置截止日期。",
-      "今日页显示今天到期和已逾期的待办，可直接勾选完成。",
-      "提醒页新增待办截止提醒，每天 08:00 汇总到期与已逾期的待办。",
-      "课程详情新增「添加作业待办」，自动带上课程名并预填标题。",
-      "长按应用图标可快速新建待办、查看待办或今日课表。",
-      "安装包改为通用版本，32 位和 64 位手机都能安装。"
+      "导入课表新增「从图片识别文字」：选一张课表截图或照片，离线识别后填入文本框，可先修改错字再预览导入。",
+      "图片识别使用本地离线模型，不需要联网，也不会把图片上传到任何服务器。",
+      "安装包改为只包含 arm64 架构，单个安装包约 39 MB；体积主要来自离线中文识别模型。",
+      "由于只发 arm64 包，32 位系统的老手机暂不支持；华为卓易通等兼容层可尝试安装单架构包。"
     ],
     "en": [
-      "Added local todos, grouped by today, upcoming, no date and completed, with check-off and due dates.",
-      "Today now shows todos due today or overdue, with one-tap completion.",
-      "New todo due reminder in Reminders: a daily 08:00 summary of due and overdue todos.",
-      "Course details now offer Add homework todo, prefilled with the course name.",
-      "Long-press the app icon to create a todo, open todos, or jump to today.",
-      "The install package is now universal and works on both 32-bit and 64-bit phones."
+      "Import now supports Recognize text from image: pick a schedule screenshot or photo, recognize it offline, then edit the text before previewing the import.",
+      "Image recognition runs fully on-device: no network access and no uploads.",
+      "The APK now ships arm64 only and is about 39 MB; most of the size is the offline Chinese OCR model.",
+      "32-bit devices are no longer supported; compatibility layers such as Huawei Zhuoyitong may work with this single-ABI package."
     ]
   }
 }

@@ -104,6 +104,10 @@
     <string name="edit_table_delete_msg">确定要删除课表「%1$s」吗？此操作不可撤销。</string>
     <string name="edit_table_delete_msg_count">确定要删除课表「%1$s」吗？共 %2$d 个上课安排将一并删除，此操作不可撤销。</string>    <string name="default_table_name">默认</string>
     <string name="import_paste">粘贴课表文本</string>
+    <string name="import_ocr_pick">从图片识别文字</string>
+    <string name="import_ocr_recognizing">正在识别…</string>
+    <string name="import_ocr_empty">没有识别到文字，请换一张更清晰的图片</string>
+    <string name="import_ocr_failed">图片识别失败，请重试</string>
     <string name="import_paste_hint">粘贴课表文本…</string>
     <string name="import_file">从文件导入</string>
     <string name="import_qr">扫码导入</string>

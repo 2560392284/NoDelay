@@ -28,8 +28,9 @@ android {
         // 0.0.7 = 整块清掉休眠的「位图组件管线」（用户拍板 A）；
         // 0.0.8 = 分发前的收口：自动检查更新恢复默认开（原始顾虑已消失）+ 注释与实现对齐
         // 0.1.5 = 本地待办 + 待办截止提醒 + 课程详情加作业 + 长按快捷方式 + 通用安装包
-        versionCode = 15
-        versionName = "0.1.5"
+        // 0.1.6 = 导入页支持离线图片 OCR；安装包改为仅 arm64 单架构
+        versionCode = 16
+        versionName = "0.1.6"
         vectorDrawables { useSupportLibrary = true }
         androidResources {
             localeFilters += listOf("zh-rCN", "en")
@@ -140,9 +141,10 @@ android {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "armeabi-v7a", "x86_64")
-            // 额外产出 app-universal-debug.apk：同学手机架构未知时直接发这个，避免装不上。
-            isUniversalApk = true
+            // 只发 arm64：华为卓易通等兼容层无法安装含多架构的通用包，
+            // 且国内在用的手机基本都是 64 位 ARM。需要兼容 32 位老机时再临时加回 armeabi-v7a。
+            include("arm64-v8a")
+            isUniversalApk = false
         }
     }
 }
@@ -259,6 +261,9 @@ dependencies {
 
     // jsoup (HTML parsing for 教务直连 import)
     implementation("org.jsoup:jsoup:1.18.1")
+
+    // ML Kit 离线中文文字识别（捆绑模型，不依赖 Google Play 服务）
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
 
     // WorkManager (Daily notifications)
     // Glance 依赖已随死代码删除移除(决策 D5-11): 5 个生产 widget 全走 RemoteViews + Canvas bitmap

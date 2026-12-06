@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material3.AlertDialog
@@ -41,6 +42,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.SheetState
@@ -126,6 +128,8 @@ fun ImportSheet(
     var inputText by rememberSaveable { mutableStateOf("") }
     var detailFormat by remember { mutableStateOf<ImportFormat?>(null) }
     var isLoading by remember { mutableStateOf(false) }
+    var isRecognizing by remember { mutableStateOf(false) }
+    var ocrError by remember { mutableStateOf<String?>(null) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var preview by remember { mutableStateOf<ImportPreview?>(null) }
     var reviewError by remember { mutableStateOf<String?>(null) }
@@ -212,6 +216,31 @@ fun ImportSheet(
     }
 
     val fieldColors = SleepyTheme.fieldColors()
+
+    val imagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            isRecognizing = true
+            ocrError = null
+            try {
+                val text = com.imsx3d.classy.util.OcrTextRecognizer.recognize(context, uri)
+                if (text.isBlank()) {
+                    ocrError = context.getString(R.string.import_ocr_empty)
+                } else {
+                    // 只填文本，不直接解析：识别排版不可靠，让用户先校正再点预览。
+                    inputText = if (inputText.isBlank()) text else inputText.trimEnd() + "\n" + text
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ocrError = context.getString(R.string.import_ocr_failed)
+            } finally {
+                isRecognizing = false
+            }
+        }
+    }
 
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -342,16 +371,42 @@ fun ImportSheet(
             title = { Text(stringResource(R.string.import_paste)) },
             busy = isLoading || closing,
             text = {
-                TextField(
-                    value = inputText,
-                    onValueChange = { inputText = it },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp),
-                    minLines = 6,
-                    placeholder = { Text(stringResource(R.string.import_paste_hint)) },
-                    enabled = !isLoading && !closing,
-                    shape = SleepyTheme.fieldShape,
-                    colors = fieldColors
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { if (!isRecognizing) imagePicker.launch("image/*") },
+                        enabled = !isLoading && !closing && !isRecognizing,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            Icons.Outlined.Image,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(
+                                if (isRecognizing) R.string.import_ocr_recognizing else R.string.import_ocr_pick
+                            )
+                        )
+                    }
+                    if (ocrError != null) {
+                        Text(
+                            ocrError!!,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    TextField(
+                        value = inputText,
+                        onValueChange = { inputText = it },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp),
+                        minLines = 6,
+                        placeholder = { Text(stringResource(R.string.import_paste_hint)) },
+                        enabled = !isLoading && !closing,
+                        shape = SleepyTheme.fieldShape,
+                        colors = fieldColors
+                    )
+                }
             },
             confirmButton = {
                 Button(

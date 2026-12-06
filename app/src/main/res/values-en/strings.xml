@@ -97,6 +97,10 @@
     <string name="edit_table_delete_msg_count">Delete timetable "%1$s"? Its %2$d scheduled sessions will be deleted too. This cannot be undone.</string>
     <string name="default_table_name">Default</string>
     <string name="import_paste">Paste Text</string>
+    <string name="import_ocr_pick">Recognize text from image</string>
+    <string name="import_ocr_recognizing">Recognizing…</string>
+    <string name="import_ocr_empty">No text found. Try a clearer image.</string>
+    <string name="import_ocr_failed">Recognition failed. Please try again.</string>
     <string name="import_paste_hint">Paste schedule text…</string>
     <string name="import_file">Import from File</string>
     <string name="import_qr">Scan QR</string>
