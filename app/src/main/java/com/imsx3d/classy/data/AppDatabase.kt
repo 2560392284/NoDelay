@@ -10,12 +10,14 @@ import com.imsx3d.classy.data.dao.ExamDao
 import com.imsx3d.classy.data.dao.ImportDraftDao
 import com.imsx3d.classy.data.dao.PeriodTableDao
 import com.imsx3d.classy.data.dao.TimeTableDao
+import com.imsx3d.classy.data.dao.TodoDao
 import com.imsx3d.classy.data.entity.CourseEntity
 import com.imsx3d.classy.data.entity.CountdownEntity
 import com.imsx3d.classy.data.entity.ExamEntity
 import com.imsx3d.classy.data.entity.ImportDraftEntity
 import com.imsx3d.classy.data.entity.PeriodTableEntity
 import com.imsx3d.classy.data.entity.TimeTableEntity
+import com.imsx3d.classy.data.entity.TodoEntity
 
 @Database(
     entities = [
@@ -25,8 +27,9 @@ import com.imsx3d.classy.data.entity.TimeTableEntity
         ImportDraftEntity::class,
         CountdownEntity::class,
         ExamEntity::class,
+        TodoEntity::class,
     ],
-    version = 11,
+    version = 13,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -37,6 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun importDraftDao(): ImportDraftDao
     abstract fun countdownDao(): CountdownDao
     abstract fun examDao(): ExamDao
+    abstract fun todoDao(): TodoDao
 
     companion object {
         private const val DB_NAME = "sleepy.db"

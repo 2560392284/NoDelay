@@ -25,6 +25,7 @@ import com.imsx3d.classy.util.TimeTableUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
@@ -51,16 +52,19 @@ class CourseNotificationScheduler(private val context: Context) {
         const val CHANNEL_DAILY = "sleepy_daily"
         const val CHANNEL_BEFORE_CLASS = "sleepy_before_class"
         const val CHANNEL_FLUID = "sleepy_fluid_v2"
+        const val CHANNEL_TODOS = "sleepy_todos"
 
         // Request codes for PendingIntent discrimination
         private const val RC_DAILY = 1
         private const val RC_BEFORE_CLASS_SCHEDULER = 2
         private const val RC_TOMORROW_DAILY = 3
+        private const val RC_TODOS_DAILY = 5
         private const val RC_BEFORE_CLASS_BASE = 100 // + courseId offset
 
         // Notification IDs
         const val NOTIFY_DAILY = 1001
         const val NOTIFY_TOMORROW_DAILY = 1002
+        const val NOTIFY_TODOS = 1003
         const val NOTIFY_BANNER = 2001
         const val NOTIFY_LIVE_FALLBACK = 2002
         const val NOTIFY_BEFORE_CLASS_BASE = 2000 // + courseId offset
@@ -95,6 +99,9 @@ class CourseNotificationScheduler(private val context: Context) {
                     scheduleBeforeClassDaily()
                     ensureActiveFluidCloudLocked()
                 }
+                if (AppPrefs.isTodosReminderEnabled(prefs)) {
+                    scheduleTodosDaily()
+                }
             }
         }
     }
@@ -107,6 +114,7 @@ class CourseNotificationScheduler(private val context: Context) {
         // Cancel daily
         alarmManager.cancel(buildPendingIntent(RC_DAILY, DailyNotifyReceiver::class.java))
         alarmManager.cancel(buildPendingIntent(RC_TOMORROW_DAILY, TomorrowNotifyReceiver::class.java))
+        alarmManager.cancel(buildPendingIntent(RC_TODOS_DAILY, TodosNotifyReceiver::class.java))
 
         // Cancel before-class scheduler
         alarmManager.cancel(buildPendingIntent(RC_BEFORE_CLASS_SCHEDULER, BeforeClassScheduleReceiver::class.java))
@@ -180,6 +188,16 @@ class CourseNotificationScheduler(private val context: Context) {
             fallbackHour = 22,
             fallbackMinute = 0,
             pending = buildPendingIntent(RC_TOMORROW_DAILY, TomorrowNotifyReceiver::class.java)
+        )
+    }
+
+    /** 待办提醒固定每天 08:00：汇总今天到期与已逾期未完成的待办。 */
+    private fun scheduleTodosDaily() {
+        scheduleDailyAlarm(
+            timeStr = "08:00",
+            fallbackHour = 8,
+            fallbackMinute = 0,
+            pending = buildPendingIntent(RC_TODOS_DAILY, TodosNotifyReceiver::class.java)
         )
     }
 
@@ -369,6 +387,11 @@ class CourseNotificationScheduler(private val context: Context) {
             context.getString(R.string.notif_channel_fluid),
             NotificationManager.IMPORTANCE_HIGH
         ).apply { description = context.getString(R.string.notif_channel_fluid_desc) })
+        nm.createNotificationChannel(NotificationChannel(
+            CHANNEL_TODOS,
+            context.getString(R.string.notif_channel_todos),
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply { description = context.getString(R.string.notif_channel_todos_desc) })
     }
 
     // buildPendingIntInfo 死函数已删（实际全部走下方 buildPendingIntent）
@@ -396,6 +419,14 @@ class CourseNotificationScheduler(private val context: Context) {
         if (AppPrefs.isReminderEnabled(context) && AppPrefs.isDailyReminderEnabled(context)) {
             if (tomorrow && AppPrefs.isTomorrowReminderEnabled(context)) scheduleTomorrowReminder()
             if (!tomorrow && AppPrefs.isTodayReminderEnabled(context)) scheduleDaily()
+        }
+    }
+
+    /** 待办提醒触发后重新排下一天，避免只响一次。 */
+    suspend fun rearmTodos() = schedulingMutex.withLock {
+        createChannels()
+        if (AppPrefs.isReminderEnabled(context) && AppPrefs.isTodosReminderEnabled(context)) {
+            scheduleTodosDaily()
         }
     }
 
@@ -501,11 +532,54 @@ private suspend fun sendScheduleSummary(
     }
 }
 
+/** 待办截止提醒 — 每天 08:00 汇总今天到期和已逾期的未完成待办。 */
+class TodosNotifyReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (!AppPrefs.isReminderEnabled(context) || !AppPrefs.isTodosReminderEnabled(context)) return
+
+        runAsync {
+            SleepyApp.get().notificationScheduler.rearmTodos()
+            if (!hasNotifPermission(context)) return@runAsync
+            val today = LocalDate.now()
+            val pending = com.imsx3d.classy.util.TodoDateUtils.pendingForReminder(
+                SleepyApp.get().todosRepository.todos.first(),
+                today,
+            )
+            if (pending.isEmpty()) return@runAsync
+
+            val overdueCount = pending.count { com.imsx3d.classy.util.TodoDateUtils.isOverdue(it, today) }
+            val preview = pending.take(3).joinToString("、") { it.title }
+            val text = buildString {
+                append(preview)
+                if (pending.size > 3) {
+                    append(" ")
+                    append(context.getString(R.string.notif_todos_more, pending.size))
+                }
+                if (overdueCount > 0) {
+                    if (isNotEmpty()) append("；")
+                    append(context.getString(R.string.notif_todos_overdue, overdueCount))
+                }
+            }
+
+            val notif = NotificationCompat.Builder(context, CourseNotificationScheduler.CHANNEL_TODOS)
+                .setSmallIcon(R.drawable.ic_notification_time)
+                .setContentTitle(context.getString(R.string.notif_todos_title, pending.size))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setContentIntent(openTodosIntent(context))
+                .setAutoCancel(true)
+                .build()
+
+            NotificationManagerCompat.from(context).notify(CourseNotificationScheduler.NOTIFY_TODOS, notif)
+        }
+    }
+}
+
 /**
  * Midnight scheduler — sets up individual before-class alarms for the day.
  */
-class BeforeClassScheduleReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+class BeforeClassScheduleReceiver : BroadcastReceiver() {    override fun onReceive(context: Context, intent: Intent) {
         if (!AppPrefs.isReminderEnabled(context) || !AppPrefs.isBeforeClassEnabled(context)) return
         runAsync { SleepyApp.get().notificationScheduler.reschedule() }
     }
@@ -674,6 +748,14 @@ private fun openAppIntent(context: Context): PendingIntent =
         // 但这里带 FLAG_UPDATE_CURRENT → 系统里已缓存的那个也会被补上新 extras。
         Intent(context, MainActivity::class.java)
             .putExtra(MainActivity.EXTRA_OPEN_TAB, MainActivity.TAB_SCHEDULE),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+/** 待办通知点击后直接进入待办页。 */
+private fun openTodosIntent(context: Context): PendingIntent =
+    PendingIntent.getActivity(
+        context, 11,
+        Intent(context, com.imsx3d.classy.ui.screen.todos.TodosActivity::class.java),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 

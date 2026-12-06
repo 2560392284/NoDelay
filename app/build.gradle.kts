@@ -27,8 +27,9 @@ android {
         // 0.0.6 = 「来自开发者的心声」语气软化（用户令）+ 更新说明同步；
         // 0.0.7 = 整块清掉休眠的「位图组件管线」（用户拍板 A）；
         // 0.0.8 = 分发前的收口：自动检查更新恢复默认开（原始顾虑已消失）+ 注释与实现对齐
-        versionCode = 14
-        versionName = "0.1.4"
+        // 0.1.5 = 本地待办 + 待办截止提醒 + 课程详情加作业 + 长按快捷方式 + 通用安装包
+        versionCode = 15
+        versionName = "0.1.5"
         vectorDrawables { useSupportLibrary = true }
         androidResources {
             localeFilters += listOf("zh-rCN", "en")
@@ -140,7 +141,8 @@ android {
             isEnable = true
             reset()
             include("arm64-v8a", "armeabi-v7a", "x86_64")
-            isUniversalApk = false
+            // 额外产出 app-universal-debug.apk：同学手机架构未知时直接发这个，避免装不上。
+            isUniversalApk = true
         }
     }
 }

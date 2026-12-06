@@ -33,6 +33,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  *     - 旧行空串 = 无快照; 解绑回退兼容列(旧镜像语义)仅在快照缺失时兜底
  *   v9 → v10: time_tables.jwSourceJson 教务刷新来源；默认空串，不改课程或作息
  *   v10 → v11: 新增倒数日与考试安排两张本地表；不触碰现有课表数据
+ *   v11 → v12: 新增待办表；不触碰现有课表、倒数日与考试数据
  */
 val MIGRATION_3_4: Migration = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -156,6 +157,40 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
     }
 }
 
+/** v11→v12：待办为纯新增表，不影响现有数据。 */
+internal val MIGRATION_11_12_STATEMENTS: List<String> = listOf(
+    """
+    CREATE TABLE IF NOT EXISTS todos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+        title TEXT NOT NULL,
+        note TEXT NOT NULL,
+        dueAt INTEGER,
+        completed INTEGER NOT NULL,
+        createdAt INTEGER NOT NULL,
+        updatedAt INTEGER NOT NULL
+    )
+    """.trimIndent(),
+    "CREATE INDEX IF NOT EXISTS index_todos_dueAt ON todos(dueAt)",
+    "CREATE INDEX IF NOT EXISTS index_todos_completed ON todos(completed)",
+)
+
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        MIGRATION_11_12_STATEMENTS.forEach { db.execSQL(it) }
+    }
+}
+
+/** v12→v13：待办记录来源课程名，便于从课程详情创建作业。 */
+internal val MIGRATION_12_13_STATEMENTS: List<String> = listOf(
+    "ALTER TABLE todos ADD COLUMN courseName TEXT NOT NULL DEFAULT ''"
+)
+
+val MIGRATION_12_13 = object : Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        MIGRATION_12_13_STATEMENTS.forEach { db.execSQL(it) }
+    }
+}
+
 /** 当前已注册的全部 Migration — AppDatabase.Companion.get() 链入 */
 val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_3_4,
@@ -165,7 +200,9 @@ val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_7_8,
     MIGRATION_8_9,
     MIGRATION_9_10,
-    MIGRATION_10_11
+    MIGRATION_10_11,
+    MIGRATION_11_12,
+    MIGRATION_12_13
 )
 
 /** issue#26: v5→v6 逐条 SQL — 单一事实来源, CourseAliasMigrationTest 用 sqlite-jdbc 直接执行同一份 */

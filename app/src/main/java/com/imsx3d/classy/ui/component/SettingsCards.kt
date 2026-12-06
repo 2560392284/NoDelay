@@ -327,6 +327,8 @@ fun SettingsGroupRow(
     leading: (@Composable () -> Unit)? = null,
     // UI-20a：破坏性动作行（如「恢复默认设置」）用 `error` 色标题 —— 符合 C3「颜色管状态」
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    // 逾期/警告类副标题可单独染色，默认保持次要文字色
+    subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = 16.dp
@@ -371,7 +373,7 @@ fun SettingsGroupRow(
             }
             if (subtitle != null) {
                 Spacer(Modifier.height(4.dp))
-                SupportingText(text = subtitle)
+                SupportingText(text = subtitle, color = subtitleColor)
             }
         }
         trailing?.invoke(this)

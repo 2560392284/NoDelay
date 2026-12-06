@@ -1,18 +1,22 @@
 {
-  "versionCode": 14,
-  "versionName": "0.1.4",
+  "versionCode": 15,
+  "versionName": "0.1.5",
   "notes": {
     "zh": [
-      "新增倒数日与考试安排，可从「我的」进入。",
-      "今日页显示最近的倒数日和考试，支持考试时间、地点与座位。",
-      "启动时不再自动检查更新或预取节假日，改为手动触发，减少后台联网。",
-      "导入仍支持教务、文本、文件、ICS 与 CSV。"
+      "新增本地待办：按今天、接下来、没有日期、已完成分组，可勾选完成并设置截止日期。",
+      "今日页显示今天到期和已逾期的待办，可直接勾选完成。",
+      "提醒页新增待办截止提醒，每天 08:00 汇总到期与已逾期的待办。",
+      "课程详情新增「添加作业待办」，自动带上课程名并预填标题。",
+      "长按应用图标可快速新建待办、查看待办或今日课表。",
+      "安装包改为通用版本，32 位和 64 位手机都能安装。"
     ],
     "en": [
-      "Added countdowns and exam schedules, available from Mine.",
-      "Today now shows the nearest countdown and exam, including exam time, location and seat.",
-      "Startup no longer checks for updates or prefetches holidays automatically; both are manual now.",
-      "Import still supports school portals, text, files, ICS and CSV."
+      "Added local todos, grouped by today, upcoming, no date and completed, with check-off and due dates.",
+      "Today now shows todos due today or overdue, with one-tap completion.",
+      "New todo due reminder in Reminders: a daily 08:00 summary of due and overdue todos.",
+      "Course details now offer Add homework todo, prefilled with the course name.",
+      "Long-press the app icon to create a todo, open todos, or jump to today.",
+      "The install package is now universal and works on both 32-bit and 64-bit phones."
     ]
   }
 }

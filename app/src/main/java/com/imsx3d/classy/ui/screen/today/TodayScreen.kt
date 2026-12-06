@@ -30,6 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,6 +49,7 @@ import com.imsx3d.classy.R
 import com.imsx3d.classy.data.entity.CourseEntity
 import com.imsx3d.classy.data.entity.CountdownEntity
 import com.imsx3d.classy.data.entity.ExamEntity
+import com.imsx3d.classy.data.entity.TodoEntity
 import com.imsx3d.classy.ui.component.CourseDetailSheet
 import com.imsx3d.classy.ui.component.SettingsGroupCard
 import com.imsx3d.classy.ui.component.SettingsGroupRow
@@ -55,11 +58,14 @@ import com.imsx3d.classy.ui.component.LocalNavExtraBottomPadding
 import com.imsx3d.classy.ui.screen.events.EventsActivity
 import com.imsx3d.classy.ui.screen.events.EventsViewModel
 import com.imsx3d.classy.ui.screen.schedule.ScheduleViewModel
+import com.imsx3d.classy.ui.screen.todos.TodosActivity
+import com.imsx3d.classy.ui.screen.todos.TodosViewModel
 import com.imsx3d.classy.ui.theme.noRippleClickable
 import com.imsx3d.classy.util.AppPrefs
 import com.imsx3d.classy.util.CourseColorUtil
 import com.imsx3d.classy.util.DateUtils
 import com.imsx3d.classy.util.EventDateUtils
+import com.imsx3d.classy.util.TodoDateUtils
 import com.imsx3d.classy.util.TimeTableUtils
 import com.nevoit.glasense.core.component.HGap
 import com.nevoit.glasense.core.component.Icon
@@ -70,6 +76,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /**
@@ -88,17 +95,20 @@ import java.util.Locale
 fun TodayScreen(
     onEditCourse: (CourseEntity) -> Unit = {},
     viewModel: ScheduleViewModel = viewModel(),
-    eventsViewModel: EventsViewModel = viewModel()
+    eventsViewModel: EventsViewModel = viewModel(),
+    todosViewModel: TodosViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val now = rememberCourseClock()
     val today = now.toLocalDate()
     val countdowns by eventsViewModel.countdowns.collectAsState()
     val exams by eventsViewModel.exams.collectAsState()
+    val todos by todosViewModel.todos.collectAsState()
     val nearestCountdown = countdowns.firstOrNull {
         (EventDateUtils.daysUntil(it.targetDate, today) ?: -1L) >= 0L
     }
     val nearestExam = exams.firstOrNull { it.examAt >= System.currentTimeMillis() }
+    val todayTodos = TodoDateUtils.pendingForReminder(todos, today).take(3)
     val context = LocalContext.current
     val actualWeek = state.currentTable?.let { DateUtils.currentWeek(it.startDate, today) } ?: state.currentWeek
     // 学期外感知: BEFORE_START/AFTER_END 时今日课不按周过滤展示
@@ -122,7 +132,10 @@ fun TodayScreen(
         state.effectiveCurrentTable?.timeJson, now, holidayGrey = state.holidaySnapshot.grey(today, state.transfers), onSelectCourse = { selectedCourseId = it.id },
         nearestCountdown = nearestCountdown,
         nearestExam = nearestExam,
-        onOpenEvents = { context.startActivity(Intent(context, EventsActivity::class.java)) })
+        onOpenEvents = { context.startActivity(Intent(context, EventsActivity::class.java)) },
+        todayTodos = todayTodos,
+        onToggleTodo = { todo, done -> todosViewModel.setCompleted(todo, done) },
+        onOpenTodos = { context.startActivity(Intent(context, TodosActivity::class.java)) })
 
     // 详情 Bottom Sheet — 与课表页同一组件同一交互（视觉换装留待 UI-3）
     CourseDetailSheet(
@@ -134,6 +147,13 @@ fun TodayScreen(
         onEdit = { course ->
             selectedCourseId = null
             onEditCourse(course)
+        },
+        onAddTodo = { course ->
+            selectedCourseId = null
+            context.startActivity(
+                Intent(context, TodosActivity::class.java)
+                    .putExtra(TodosActivity.EXTRA_COURSE_NAME, course.courseName)
+            )
         }
     )
 }
@@ -153,6 +173,9 @@ internal fun TodayContent(
     nearestCountdown: CountdownEntity? = null,
     nearestExam: ExamEntity? = null,
     onOpenEvents: () -> Unit = {},
+    todayTodos: List<TodoEntity> = emptyList(),
+    onToggleTodo: (TodoEntity, Boolean) -> Unit = { _, _ -> },
+    onOpenTodos: () -> Unit = {},
 ) {
     // v7.10.10 今日页冲突分栏 — 与周视图同一引擎同一分组(weekLaneRows):
     // 同一冲突区域保持一组，宽度不足时各栏纵向排列，不改变引擎分组。
@@ -186,6 +209,10 @@ internal fun TodayContent(
 
             item {
                 TodayEventsCard(nearestCountdown, nearestExam, onOpenEvents)
+            }
+
+            item {
+                TodayTodosCard(todayTodos, today, onToggleTodo, onOpenTodos)
             }
 
             if (todayCourses.isEmpty()) {
@@ -435,6 +462,66 @@ private fun TodayCourseCard(
             }
         }
     }
+}
+
+/** 今日页待办卡 —— 只显示今天到期与已逾期且未完成的条目，最多 3 条。 */
+@Composable
+private fun TodayTodosCard(
+    todos: List<TodoEntity>,
+    today: LocalDate,
+    onToggle: (TodoEntity, Boolean) -> Unit,
+    onOpen: () -> Unit,
+) {
+    if (todos.isEmpty()) return
+    SettingsGroupCard {
+        SettingsGroupRow(
+            title = stringResource(R.string.todos_title),
+            subtitle = stringResource(R.string.todos_manage),
+            onClick = onOpen,
+            trailing = {
+                Icon(
+                    imageVector = Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    tint = GlasenseTheme.colors.contentVariant,
+                )
+            },
+        )
+        todos.forEach { todo ->
+            SettingsRowDivider()
+            SettingsGroupRow(
+                title = todo.title,
+                subtitle = todayTodoSubtitle(todo, today),
+                subtitleColor = if (TodoDateUtils.isOverdue(todo, today)) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    GlasenseTheme.colors.contentVariant
+                },
+                onClick = onOpen,
+                leading = {
+                    Checkbox(
+                        checked = todo.completed,
+                        onCheckedChange = { onToggle(todo, it) },
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun todayTodoSubtitle(todo: TodoEntity, today: LocalDate): String {
+    val due = TodoDateUtils.dueDate(todo)
+    val dueText = when {
+        due == null -> stringResource(R.string.todos_no_due)
+        due.isBefore(today) -> stringResource(
+            R.string.todos_overdue,
+            ChronoUnit.DAYS.between(due, today),
+        )
+        else -> stringResource(R.string.todos_today)
+    }
+    return listOf(todo.courseName, dueText, todo.note)
+        .filter { it.isNotBlank() }
+        .joinToString(" · ")
 }
 
 @Composable

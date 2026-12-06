@@ -82,7 +82,7 @@ class MineNavRedoCourseListContractTest {
     // The replayable guide is an explicit task entry; do not reintroduce management duplication.
     @Test
     fun `mine includes a permanent guide alongside the existing task entries`() {
-        assertEquals(7, Regex("SettingsRow\\(Icons").findAll(mineScreen).count())
+        assertEquals(8, Regex("SettingsRow\\(Icons").findAll(mineScreen).count())
         assertFalse(mineScreen.contains("onOpenManagement"))
         assertTrue(mineScreen.contains("onOpenSettings"))
         assertTrue(mineScreen.contains("onOpenGuide"))

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.imsx3d.classy.R
 import com.imsx3d.classy.ui.theme.noRippleClickable
 import com.imsx3d.classy.ui.screen.events.EventsActivity
+import com.imsx3d.classy.ui.screen.todos.TodosActivity
 import com.nevoit.glasense.core.component.HGap
 import com.nevoit.glasense.core.component.Icon
 import com.nevoit.glasense.core.component.Text
@@ -134,6 +136,10 @@ fun MineScreen(
                     RowHairline()
                     SettingsRow(Icons.Outlined.Event, stringResource(R.string.events_title), {
                         context.startActivity(Intent(context, EventsActivity::class.java))
+                    })
+                    RowHairline()
+                    SettingsRow(Icons.Outlined.Checklist, stringResource(R.string.todos_title), {
+                        context.startActivity(Intent(context, TodosActivity::class.java))
                     })
                     RowHairline()
                     SettingsRow(Icons.Outlined.Palette, stringResource(R.string.mine_appearance), onOpenAppearance)

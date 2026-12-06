@@ -97,6 +97,13 @@
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Sleepy" />
 
+        <activity
+            android:name=".ui.screen.todos.TodosActivity"
+            android:exported="false"
+            android:label="@string/todos_title"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Sleepy" />
+
         <activity-alias
             android:name=".OpenJsonAlias"
             android:targetActivity=".ui.screen.imports.ImportReceiverActivity"
@@ -202,6 +209,11 @@
         <!-- Previous-evening course summary alarm target -->
         <receiver
             android:name=".widget.notification.TomorrowNotifyReceiver"
+            android:exported="false" />
+
+        <!-- Daily todo due-date reminder alarm target -->
+        <receiver
+            android:name=".widget.notification.TodosNotifyReceiver"
             android:exported="false" />
 
         <!-- Widget course-boundary refresh alarm target (design §5) -->

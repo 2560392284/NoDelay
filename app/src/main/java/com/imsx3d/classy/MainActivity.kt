@@ -130,6 +130,9 @@ class MainActivity : ComponentActivity() {
          */
         const val EXTRA_OPEN_TAB = "extra_open_tab"
         const val TAB_SCHEDULE = "schedule"
+        const val TAB_TODAY = "today"
+        const val EXTRA_OPEN_TODOS = "extra_open_todos"
+        const val EXTRA_OPEN_TODO_EDITOR = "extra_open_todo_editor"
         fun intentForCourse(context: Context, courseId: Long): Intent {
             return Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -155,6 +158,10 @@ class MainActivity : ComponentActivity() {
         // 与 pendingImportText 同款: 意图从 Activity(intent) 递到 Compose 层 —
         // tab 状态活在组合里(rememberSaveable), Activity 层改不动它。
         val openScheduleOnceState: androidx.compose.runtime.MutableState<Boolean> =
+            androidx.compose.runtime.mutableStateOf(false)
+
+        // 长按快捷方式 → 直达今日 tab，与课表 tab 同一套一次性 flag。
+        val openTodayOnceState: androidx.compose.runtime.MutableState<Boolean> =
             androidx.compose.runtime.mutableStateOf(false)
     }
 
@@ -231,6 +238,7 @@ class MainActivity : ComponentActivity() {
         uiNightModeState.value = if (realSystemDark) Configuration.UI_MODE_NIGHT_YES
         else Configuration.UI_MODE_NIGHT_NO
         com.imsx3d.classy.util.UpdateManager.cleanOldApk(this)
+        com.imsx3d.classy.ui.shortcut.AppShortcuts.install(this)
         enableEdgeToEdge()
         // 高刷新率(流畅优先): 按开关把窗口钉到屏幕最高刷率, 不表态会被省电逻辑限 60Hz
         com.imsx3d.classy.util.HighRefreshRate.apply(this, com.imsx3d.classy.util.AppPrefs.isHighRefresh(this))
@@ -299,10 +307,30 @@ class MainActivity : ComponentActivity() {
         pendingImportToken = com.imsx3d.classy.util.PendingImportStore.active(this)
 
         // 组件点击: 显式要求落到课表 tab —— 单看 intent 里带了什么, 不猜。
-        if (intent?.getStringExtra(EXTRA_OPEN_TAB) == TAB_SCHEDULE) {
-            openScheduleOnceState.value = true
-            intent.removeExtra(EXTRA_OPEN_TAB)
+        when (intent?.getStringExtra(EXTRA_OPEN_TAB)) {
+            TAB_SCHEDULE -> {
+                openScheduleOnceState.value = true
+                intent.removeExtra(EXTRA_OPEN_TAB)
+            }
+            TAB_TODAY -> {
+                openTodayOnceState.value = true
+                intent.removeExtra(EXTRA_OPEN_TAB)
+            }
         }
+        // 长按快捷方式：待办页由 MainActivity 拉起，launcher 不必直接启动未导出的 Activity。
+        if (intent?.getBooleanExtra(EXTRA_OPEN_TODO_EDITOR, false) == true) {
+            intent.removeExtra(EXTRA_OPEN_TODO_EDITOR)
+            startActivity(
+                Intent(this, com.imsx3d.classy.ui.screen.todos.TodosActivity::class.java)
+                    .putExtra(com.imsx3d.classy.ui.screen.todos.TodosActivity.EXTRA_NEW_TODO, true)
+            )
+        } else if (intent?.getBooleanExtra(EXTRA_OPEN_TODOS, false) == true) {
+            intent.removeExtra(EXTRA_OPEN_TODOS)
+            startActivity(
+                Intent(this, com.imsx3d.classy.ui.screen.todos.TodosActivity::class.java)
+            )
+        }
+
         val importText = intent?.getStringExtra(
             com.imsx3d.classy.ui.screen.imports.ImportReceiverActivity.EXTRA_IMPORT_TEXT
         ) ?: com.imsx3d.classy.MainActivity.incomingImportText
@@ -399,6 +427,16 @@ private fun AppRoot(
         MainActivity.openScheduleOnceState.value = false
         if (pendingImportText != null) return@LaunchedEffect
         currentTab = Tab.Schedule
+        if (nav.none { it.holdsUnsavedInput() }) navigator.popToMain()
+    }
+
+    // 长按快捷方式 → 今日页
+    val openTodayOnce = MainActivity.openTodayOnceState.value
+    LaunchedEffect(openTodayOnce, pendingImportText) {
+        if (!openTodayOnce) return@LaunchedEffect
+        MainActivity.openTodayOnceState.value = false
+        if (pendingImportText != null) return@LaunchedEffect
+        currentTab = Tab.Today
         if (nav.none { it.holdsUnsavedInput() }) navigator.popToMain()
     }
 

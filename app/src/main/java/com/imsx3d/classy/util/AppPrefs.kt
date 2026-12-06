@@ -62,6 +62,7 @@ object AppPrefs {
     const val KEY_BEFORE_CLASS_FLUID = "before_class_fluid"            // bool default true; master remains off
     const val KEY_BEFORE_CLASS_FLUID_FIELDS = "before_class_fluid_fields" // legacy multi-select
     const val KEY_BEFORE_CLASS_FLUID_PRIMARY = "before_class_fluid_primary" // name/time/room
+    const val KEY_TODOS_REMINDER = "todos_reminder" // bool default true; master remains off
     const val KEY_THEME = "theme_key"
     const val KEY_LANG = "language"
     const val KEY_DISPLAY_MODE = "display_mode" // "node" or "time" — 出厂默认 "time" (用户 2026-09-14: 默认显示时间段)
@@ -280,6 +281,14 @@ object AppPrefs {
 
     fun setBeforeClassEnabled(ctx: Context, v: Boolean) {
         sp(ctx).edit().putBoolean(KEY_BEFORE_CLASS_ENABLED, v).apply()
+    }
+
+    /** 待办截止提醒 — 每天 08:00 推送今天到期与已逾期的待办（受提醒总开关控制）。 */
+    fun isTodosReminderEnabled(ctx: Context): Boolean =
+        sp(ctx).getBoolean(KEY_TODOS_REMINDER, true)
+
+    fun setTodosReminderEnabled(ctx: Context, v: Boolean) {
+        sp(ctx).edit().putBoolean(KEY_TODOS_REMINDER, v).apply()
     }
 
     /** Minutes before class to notify — default 5 */

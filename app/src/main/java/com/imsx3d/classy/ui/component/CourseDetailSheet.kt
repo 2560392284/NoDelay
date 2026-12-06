@@ -73,6 +73,8 @@ fun CourseDetailSheet(
     allCourses: List<CourseEntity> = emptyList(),
     onDismiss: () -> Unit,
     onEdit: ((CourseEntity) -> Unit)? = null,
+    /** 非空时显示「添加作业待办」按钮，由调用方负责跳转待办页。 */
+    onAddTodo: ((CourseEntity) -> Unit)? = null,
     onDefaultTopChanged: ((clusterKey: String, layerRepId: Long?) -> Unit)? = null,
     // 用户报障 2026-09-10: 非网格面(详情页)聚簇必须与网格同一时间域 —
     // ownTime 课落库的 startNode/step 是表单占位值, 节点域聚簇会把时间零交集的
@@ -161,13 +163,25 @@ fun CourseDetailSheet(
                     }
 
                 }
-                if (onEdit != null) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                        GlasenseButton(
-                            text = stringResource(R.string.course_detail_edit_course),
-                            enabled = !closing,
-                            onClick = { closeThen { onEdit(course) } }
-                        )
+                if (onEdit != null || onAddTodo != null) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (onAddTodo != null) {
+                            GlasenseButton(
+                                text = stringResource(R.string.course_detail_add_todo),
+                                enabled = !closing,
+                                onClick = { closeThen { onAddTodo(course) } }
+                            )
+                        }
+                        if (onEdit != null) {
+                            GlasenseButton(
+                                text = stringResource(R.string.course_detail_edit_course),
+                                enabled = !closing,
+                                onClick = { closeThen { onEdit(course) } }
+                            )
+                        }
                     }
                 }
             }

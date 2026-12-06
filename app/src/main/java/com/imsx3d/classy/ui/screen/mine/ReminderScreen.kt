@@ -203,6 +203,7 @@ fun ReminderScreen(onBack: () -> Unit) {
     var tomorrowEnabled by remember { mutableStateOf(AppPrefs.isTomorrowReminderEnabled(context)) }
     var tomorrowTime by remember { mutableStateOf(AppPrefs.getTomorrowReminderTime(context)) }
     var beforeClassEnabled by remember { mutableStateOf(AppPrefs.isBeforeClassEnabled(context)) }
+    var todosEnabled by remember { mutableStateOf(AppPrefs.isTodosReminderEnabled(context)) }
     var beforeClassMinutes by remember { mutableStateOf(AppPrefs.getBeforeClassMinutes(context)) }
     var timePickerTarget by rememberSaveable { mutableStateOf<DailyReminderTimeTarget?>(null) }
     var minutesDialog by rememberSaveable { mutableStateOf(false) }
@@ -375,7 +376,23 @@ fun ReminderScreen(onBack: () -> Unit) {
                 }
             }
 
-            // ③ 每节课前提醒
+            // ③ 待办截止提醒（每天 08:00）
+            item {
+                SettingsGroupCard {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.reminder_todos_title),
+                        subtitle = stringResource(R.string.reminder_todos_sub),
+                        checked = todosEnabled,
+                        onCheckedChange = { on ->
+                            todosEnabled = on
+                            AppPrefs.setTodosReminderEnabled(context, on)
+                            SleepyApp.get().notificationScheduler.scheduleAll()
+                        }
+                    )
+                }
+            }
+
+            // ④ 每节课前提醒
             item {
                 SettingsGroupCard {
                     SettingsSwitchRow(

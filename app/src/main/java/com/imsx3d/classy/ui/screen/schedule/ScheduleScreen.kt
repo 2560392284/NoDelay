@@ -396,6 +396,16 @@ fun ScheduleScreen(
                 selectedCourse = null
                 onEditCourse(course)
             },
+            onAddTodo = { course ->
+                selectedCourse = null
+                context.startActivity(
+                    android.content.Intent(context, com.imsx3d.classy.ui.screen.todos.TodosActivity::class.java)
+                        .putExtra(
+                            com.imsx3d.classy.ui.screen.todos.TodosActivity.EXTRA_COURSE_NAME,
+                            course.courseName,
+                        )
+                )
+            },
             onDefaultTopChanged = { clusterKey, repId ->
                 // 勾选瞬间: 会话级换层(网格同帧刷新) + 持久化(跨会话默认)。
                 // v7.10.16r(评审 #4): 同簇轮换态一并清除 — 用户显式选默认置顶,
