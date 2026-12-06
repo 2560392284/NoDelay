@@ -32,6 +32,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  *     - 加 time_tables.preBindSnapshotJson (TEXT NOT NULL DEFAULT '')
  *     - 旧行空串 = 无快照; 解绑回退兼容列(旧镜像语义)仅在快照缺失时兜底
  *   v9 → v10: time_tables.jwSourceJson 教务刷新来源；默认空串，不改课程或作息
+ *   v10 → v11: 新增倒数日与考试安排两张本地表；不触碰现有课表数据
  */
 val MIGRATION_3_4: Migration = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -121,6 +122,40 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
     }
 }
 
+/** v10→v11：倒数日/考试安排独立表，均为纯新增，不影响现有课表。 */
+internal val MIGRATION_10_11_STATEMENTS: List<String> = listOf(
+    """
+    CREATE TABLE IF NOT EXISTS countdowns (
+        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+        title TEXT NOT NULL,
+        targetDate TEXT NOT NULL,
+        note TEXT NOT NULL,
+        createdAt INTEGER NOT NULL,
+        updatedAt INTEGER NOT NULL
+    )
+    """.trimIndent(),
+    "CREATE INDEX IF NOT EXISTS index_countdowns_targetDate ON countdowns(targetDate)",
+    """
+    CREATE TABLE IF NOT EXISTS exams (
+        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+        title TEXT NOT NULL,
+        examAt INTEGER NOT NULL,
+        location TEXT NOT NULL,
+        seat TEXT NOT NULL,
+        note TEXT NOT NULL,
+        createdAt INTEGER NOT NULL,
+        updatedAt INTEGER NOT NULL
+    )
+    """.trimIndent(),
+    "CREATE INDEX IF NOT EXISTS index_exams_examAt ON exams(examAt)",
+)
+
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        MIGRATION_10_11_STATEMENTS.forEach { db.execSQL(it) }
+    }
+}
+
 /** 当前已注册的全部 Migration — AppDatabase.Companion.get() 链入 */
 val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_3_4,
@@ -129,7 +164,8 @@ val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_6_7,
     MIGRATION_7_8,
     MIGRATION_8_9,
-    MIGRATION_9_10
+    MIGRATION_9_10,
+    MIGRATION_10_11
 )
 
 /** issue#26: v5→v6 逐条 SQL — 单一事实来源, CourseAliasMigrationTest 用 sqlite-jdbc 直接执行同一份 */

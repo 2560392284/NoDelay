@@ -1,5 +1,6 @@
 package com.imsx3d.classy.ui.screen.mine
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.widthIn
 import com.imsx3d.classy.ui.theme.ClassyLayout
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -35,10 +37,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.imsx3d.classy.R
 import com.imsx3d.classy.ui.theme.noRippleClickable
+import com.imsx3d.classy.ui.screen.events.EventsActivity
 import com.nevoit.glasense.core.component.HGap
 import com.nevoit.glasense.core.component.Icon
 import com.nevoit.glasense.core.component.Text
@@ -68,6 +72,7 @@ fun MineScreen(
     val g = GlasenseTheme.colors
     val type = GlasenseTheme.type
     val specs = GlasenseTheme.specs
+    val context = LocalContext.current
     Box(modifier = Modifier.fillMaxSize().background(g.pageBackground), contentAlignment = Alignment.TopCenter) {
         // Dock 悬浮底栏: 滚动尾部多留 Dock 总高(FAB 语义, 同今日页)
         val navExtra = com.imsx3d.classy.ui.component.LocalNavExtraBottomPadding.current
@@ -126,6 +131,10 @@ fun MineScreen(
             item {
                 Column(Modifier.fillMaxWidth().clip(specs.cardShape).background(g.cardBackground)) {
                     SettingsRow(Icons.Outlined.Notifications, stringResource(R.string.reminder_title), onOpenReminder)
+                    RowHairline()
+                    SettingsRow(Icons.Outlined.Event, stringResource(R.string.events_title), {
+                        context.startActivity(Intent(context, EventsActivity::class.java))
+                    })
                     RowHairline()
                     SettingsRow(Icons.Outlined.Palette, stringResource(R.string.mine_appearance), onOpenAppearance)
                     RowHairline()

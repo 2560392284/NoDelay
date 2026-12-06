@@ -90,6 +90,13 @@
             android:label="@string/app_name"
             android:theme="@style/Theme.Sleepy.Splash" />
 
+        <activity
+            android:name=".ui.screen.events.EventsActivity"
+            android:exported="false"
+            android:label="@string/events_title"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Sleepy" />
+
         <activity-alias
             android:name=".OpenJsonAlias"
             android:targetActivity=".ui.screen.imports.ImportReceiverActivity"

@@ -5,17 +5,28 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.imsx3d.classy.data.dao.CourseDao
+import com.imsx3d.classy.data.dao.CountdownDao
+import com.imsx3d.classy.data.dao.ExamDao
 import com.imsx3d.classy.data.dao.ImportDraftDao
 import com.imsx3d.classy.data.dao.PeriodTableDao
 import com.imsx3d.classy.data.dao.TimeTableDao
 import com.imsx3d.classy.data.entity.CourseEntity
+import com.imsx3d.classy.data.entity.CountdownEntity
+import com.imsx3d.classy.data.entity.ExamEntity
 import com.imsx3d.classy.data.entity.ImportDraftEntity
 import com.imsx3d.classy.data.entity.PeriodTableEntity
 import com.imsx3d.classy.data.entity.TimeTableEntity
 
 @Database(
-    entities = [CourseEntity::class, TimeTableEntity::class, PeriodTableEntity::class, ImportDraftEntity::class],
-    version = 10,                            // 9 → 10: school refresh provenance; existing routines remain unchanged
+    entities = [
+        CourseEntity::class,
+        TimeTableEntity::class,
+        PeriodTableEntity::class,
+        ImportDraftEntity::class,
+        CountdownEntity::class,
+        ExamEntity::class,
+    ],
+    version = 11,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -24,6 +35,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun timeTableDao(): TimeTableDao
     abstract fun periodTableDao(): PeriodTableDao
     abstract fun importDraftDao(): ImportDraftDao
+    abstract fun countdownDao(): CountdownDao
+    abstract fun examDao(): ExamDao
 
     companion object {
         private const val DB_NAME = "sleepy.db"

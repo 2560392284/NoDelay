@@ -1,5 +1,6 @@
 package com.imsx3d.classy.ui.screen.today
 
+import android.content.Intent
 import androidx.compose.ui.draw.alpha
 import com.imsx3d.classy.ui.component.rememberCourseClock
 import com.imsx3d.classy.util.CourseCompletion
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -43,20 +45,32 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.imsx3d.classy.R
 import com.imsx3d.classy.data.entity.CourseEntity
+import com.imsx3d.classy.data.entity.CountdownEntity
+import com.imsx3d.classy.data.entity.ExamEntity
 import com.imsx3d.classy.ui.component.CourseDetailSheet
+import com.imsx3d.classy.ui.component.SettingsGroupCard
+import com.imsx3d.classy.ui.component.SettingsGroupRow
+import com.imsx3d.classy.ui.component.SettingsRowDivider
 import com.imsx3d.classy.ui.component.LocalNavExtraBottomPadding
+import com.imsx3d.classy.ui.screen.events.EventsActivity
+import com.imsx3d.classy.ui.screen.events.EventsViewModel
 import com.imsx3d.classy.ui.screen.schedule.ScheduleViewModel
 import com.imsx3d.classy.ui.theme.noRippleClickable
 import com.imsx3d.classy.util.AppPrefs
 import com.imsx3d.classy.util.CourseColorUtil
 import com.imsx3d.classy.util.DateUtils
+import com.imsx3d.classy.util.EventDateUtils
 import com.imsx3d.classy.util.TimeTableUtils
 import com.nevoit.glasense.core.component.HGap
 import com.nevoit.glasense.core.component.Icon
 import com.nevoit.glasense.core.component.Text
 import com.nevoit.glasense.core.component.VGap
 import com.nevoit.glasense.theme.GlasenseTheme
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * 今日页 —— Glasense 视觉层（UI-1，2026-09-25）。
@@ -73,11 +87,19 @@ import java.time.LocalDate
 @Composable
 fun TodayScreen(
     onEditCourse: (CourseEntity) -> Unit = {},
-    viewModel: ScheduleViewModel = viewModel()
+    viewModel: ScheduleViewModel = viewModel(),
+    eventsViewModel: EventsViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val now = rememberCourseClock()
     val today = now.toLocalDate()
+    val countdowns by eventsViewModel.countdowns.collectAsState()
+    val exams by eventsViewModel.exams.collectAsState()
+    val nearestCountdown = countdowns.firstOrNull {
+        (EventDateUtils.daysUntil(it.targetDate, today) ?: -1L) >= 0L
+    }
+    val nearestExam = exams.firstOrNull { it.examAt >= System.currentTimeMillis() }
+    val context = LocalContext.current
     val actualWeek = state.currentTable?.let { DateUtils.currentWeek(it.startDate, today) } ?: state.currentWeek
     // 学期外感知: BEFORE_START/AFTER_END 时今日课不按周过滤展示
     val semesterStatus = state.currentTable?.let {
@@ -97,7 +119,10 @@ fun TodayScreen(
     val selectedCourse = todayCourses.firstOrNull { it.id == selectedCourseId }
 
     TodayContent(today, actualWeek, semesterStatus, todayCourses,
-        state.effectiveCurrentTable?.timeJson, now, holidayGrey = state.holidaySnapshot.grey(today, state.transfers), onSelectCourse = { selectedCourseId = it.id })
+        state.effectiveCurrentTable?.timeJson, now, holidayGrey = state.holidaySnapshot.grey(today, state.transfers), onSelectCourse = { selectedCourseId = it.id },
+        nearestCountdown = nearestCountdown,
+        nearestExam = nearestExam,
+        onOpenEvents = { context.startActivity(Intent(context, EventsActivity::class.java)) })
 
     // 详情 Bottom Sheet — 与课表页同一组件同一交互（视觉换装留待 UI-3）
     CourseDetailSheet(
@@ -124,7 +149,10 @@ internal fun TodayContent(
     timeJson: String?,
     now: java.time.LocalDateTime,
     holidayGrey: Boolean = false,
-    onSelectCourse: (CourseEntity) -> Unit
+    onSelectCourse: (CourseEntity) -> Unit,
+    nearestCountdown: CountdownEntity? = null,
+    nearestExam: ExamEntity? = null,
+    onOpenEvents: () -> Unit = {},
 ) {
     // v7.10.10 今日页冲突分栏 — 与周视图同一引擎同一分组(weekLaneRows):
     // 同一冲突区域保持一组，宽度不足时各栏纵向排列，不改变引擎分组。
@@ -154,6 +182,10 @@ internal fun TodayContent(
                     date = today, week = actualWeek,
                     count = todayCourses.size, semesterStatus = semesterStatus
                 )
+            }
+
+            item {
+                TodayEventsCard(nearestCountdown, nearestExam, onOpenEvents)
             }
 
             if (todayCourses.isEmpty()) {
@@ -403,4 +435,72 @@ private fun TodayCourseCard(
             }
         }
     }
+}
+
+@Composable
+private fun TodayEventsCard(
+    countdown: CountdownEntity?,
+    exam: ExamEntity?,
+    onOpen: () -> Unit,
+) {
+    if (countdown == null && exam == null) return
+    SettingsGroupCard {
+        SettingsGroupRow(
+            title = stringResource(R.string.events_today_title),
+            subtitle = stringResource(R.string.events_manage),
+            onClick = onOpen,
+            trailing = {
+                Icon(
+                    imageVector = Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    tint = GlasenseTheme.colors.contentVariant,
+                )
+            },
+        )
+        if (countdown != null) {
+            SettingsRowDivider()
+            SettingsGroupRow(
+                title = countdown.title,
+                subtitle = todayCountdownSubtitle(countdown),
+                onClick = onOpen,
+            )
+        }
+        if (exam != null) {
+            SettingsRowDivider()
+            SettingsGroupRow(
+                title = exam.title,
+                subtitle = todayExamSubtitle(exam),
+                onClick = onOpen,
+            )
+        }
+    }
+}
+
+@Composable
+private fun todayCountdownSubtitle(item: CountdownEntity): String {
+    val days = EventDateUtils.daysUntil(item.targetDate)
+    return listOf(item.targetDate, todayDayLabel(days))
+        .filter { it.isNotBlank() }
+        .joinToString(" · ")
+}
+
+@Composable
+private fun todayExamSubtitle(item: ExamEntity): String {
+    val formatter = remember { DateTimeFormatter.ofPattern("MM-dd HH:mm", Locale.getDefault()) }
+    val time = Instant.ofEpochMilli(item.examAt)
+        .atZone(ZoneId.systemDefault())
+        .format(formatter)
+    val days = EventDateUtils.daysUntil(item.examAt)
+    return listOf(time, todayDayLabel(days), item.location)
+        .filter { it.isNotBlank() }
+        .joinToString(" · ")
+}
+
+@Composable
+private fun todayDayLabel(days: Long?): String = when {
+    days == null -> ""
+    days < 0L -> stringResource(R.string.events_days_past, -days)
+    days == 0L -> stringResource(R.string.events_today)
+    days == 1L -> stringResource(R.string.events_tomorrow)
+    else -> stringResource(R.string.events_days_left, days)
 }

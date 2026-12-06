@@ -7,8 +7,8 @@ import android.util.Log
 import com.imsx3d.classy.data.AppDatabase
 import com.imsx3d.classy.data.repository.ScheduleRepository
 import com.imsx3d.classy.data.repository.ImportDraftRepository
+import com.imsx3d.classy.data.repository.EventsRepository
 import com.imsx3d.classy.util.AppPrefs
-import com.imsx3d.classy.util.HolidayManager
 import com.imsx3d.classy.widget.WidgetPreviewRegistrar
 import com.imsx3d.classy.widget.WidgetUpdater
 import com.imsx3d.classy.widget.notification.CourseNotificationScheduler
@@ -31,6 +31,7 @@ class SleepyApp : Application() {
     val database: AppDatabase by lazy { AppDatabase.get(this) }
     val repository: ScheduleRepository by lazy { ScheduleRepository(database) }
     val importDraftRepository: ImportDraftRepository by lazy { ImportDraftRepository(database) }
+    val eventsRepository: EventsRepository by lazy { EventsRepository(database) }
     val notificationScheduler: CourseNotificationScheduler by lazy {
         CourseNotificationScheduler(this)
     }
@@ -72,10 +73,8 @@ class SleepyApp : Application() {
         // WorkManager jobs. Force-stop/OEM restrictions can defer BOTH periodic and
         // one-time work until Android allows the application to run again.
         WidgetUpdater.schedule(this@SleepyApp)
-        // 后台预取节假日数据
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try { HolidayManager.preload(this@SleepyApp) } catch (_: Throwable) {}
-        }
+        // 纯本地模式：节假日改为用户在设置页手动刷新，启动时不再自动联网。
+        // 磁盘缓存仍在，首次进入节假日页会先显示已缓存数据。
     }
 
     /**

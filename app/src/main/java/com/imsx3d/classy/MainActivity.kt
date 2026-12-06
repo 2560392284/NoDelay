@@ -235,9 +235,8 @@ class MainActivity : ComponentActivity() {
         // 高刷新率(流畅优先): 按开关把窗口钉到屏幕最高刷率, 不表态会被省电逻辑限 60Hz
         com.imsx3d.classy.util.HighRefreshRate.apply(this, com.imsx3d.classy.util.AppPrefs.isHighRefresh(this))
         handleDeepLinkIntent(intent)
-        // 启动时检查更新: 用户可在「关于」最底 Toggle 关闭
+        // 纯本地模式：启动时不检查更新；「关于」页仍保留手动检查入口。
         com.imsx3d.classy.util.UpdateNotifier.loadDismissedVersion(this)
-        com.imsx3d.classy.util.UpdateNotifier.maybeCheckOnStart(this, lifecycleScope)
         if (BuildConfig.DEBUG && intent.getBooleanExtra("mock_update", false)) {
             com.imsx3d.classy.util.UpdateNotifier.showMockUpdate()
         }
