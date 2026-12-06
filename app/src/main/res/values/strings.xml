@@ -38,6 +38,8 @@
     <!-- Tabs -->
     <string name="tab_schedule">课表</string>
     <string name="tab_today">今日</string>
+    <string name="tab_todos">待办</string>
+    <string name="tab_focus">番茄钟</string>
     <string name="tab_mine">我的</string>
     <string name="tab_manage">课表管理</string>
 
@@ -108,6 +110,25 @@
     <string name="import_ocr_recognizing">正在识别…</string>
     <string name="import_ocr_empty">没有识别到文字，请换一张更清晰的图片</string>
     <string name="import_ocr_failed">图片识别失败，请重试</string>
+    <string name="import_table_pick">表格课表：拍照导入</string>
+    <string name="import_table_recognizing">正在识别课表…</string>
+    <string name="import_table_progress">正在识别课表 %1$d/%2$d</string>
+    <string name="import_table_empty">没有从课表照片里识别出课程，请换一张更清晰、正对拍摄的照片</string>
+    <string name="import_table_failed">课表识别失败，请重试</string>
+    <string name="review_title">校对识别结果</string>
+    <string name="review_subtitle">核对图片和文字，改完自动进入下一格</string>
+    <string name="review_progress">第 %1$d / %2$d 格</string>
+    <string name="review_left">还剩 %1$d 格</string>
+    <string name="review_field_name">课程名</string>
+    <string name="review_field_teacher">教师</string>
+    <string name="review_field_room">地点</string>
+    <string name="review_field_weeks">周次</string>
+    <string name="review_field_slot">星期 / 节次</string>
+    <string name="review_prev">上一格</string>
+    <string name="review_next">下一格</string>
+    <string name="review_finish">完成并预览</string>
+    <string name="review_exit">退出校对</string>
+    <string name="review_hint">星期和节次由格子位置算出，不需要改</string>
     <string name="import_paste_hint">粘贴课表文本…</string>
     <string name="import_file">从文件导入</string>
     <string name="import_qr">扫码导入</string>
@@ -168,6 +189,26 @@
     <string name="shortcut_todos_long">查看全部待办</string>
     <string name="shortcut_today_short">今日课表</string>
     <string name="shortcut_today_long">查看今天的课程</string>
+
+    <!-- Focus / Pomodoro -->
+    <string name="focus_title">番茄钟</string>
+    <string name="focus_subtitle">专注 25 分钟，短休 5 分钟，长休 15 分钟</string>
+    <string name="focus_mode_focus">专注</string>
+    <string name="focus_mode_short">短休</string>
+    <string name="focus_mode_long">长休</string>
+    <string name="focus_mode_chip">%1$s · %2$d 分</string>
+    <string name="focus_start">开始</string>
+    <string name="focus_start_again">再来一次</string>
+    <string name="focus_pause">暂停</string>
+    <string name="focus_resume">继续</string>
+    <string name="focus_abandon">放弃</string>
+    <string name="focus_status_idle">准备开始</string>
+    <string name="focus_status_running">专注中…</string>
+    <string name="focus_status_break">休息中…</string>
+    <string name="focus_status_paused">已暂停</string>
+    <string name="focus_status_finished">已完成</string>
+    <string name="focus_finished_focus">专注完成，休息一下吧</string>
+    <string name="focus_finished_break">休息结束，继续专注</string>
     <string name="import_manual">手动添加</string>
     <string name="import_success">导入成功</string>
     <string name="import_failed">导入失败：%1$s</string>

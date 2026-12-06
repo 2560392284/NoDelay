@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -129,6 +130,11 @@ fun ImportSheet(
     var detailFormat by remember { mutableStateOf<ImportFormat?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     var isRecognizing by remember { mutableStateOf(false) }
+    var isRecognizingTable by remember { mutableStateOf(false) }
+    var tableProgress by remember { mutableStateOf(0 to 0) }
+    var reviewCells by remember {
+        mutableStateOf<List<com.imsx3d.classy.util.TableTimetableOcr.CellResult>?>(null)
+    }
     var ocrError by remember { mutableStateOf<String?>(null) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var preview by remember { mutableStateOf<ImportPreview?>(null) }
@@ -238,6 +244,38 @@ fun ImportSheet(
                 ocrError = context.getString(R.string.import_ocr_failed)
             } finally {
                 isRecognizing = false
+            }
+        }
+    }
+
+    val tablePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            isRecognizingTable = true
+            ocrError = null
+            tableProgress = 0 to 0
+            try {
+                val result = com.imsx3d.classy.util.TableTimetableOcr.extract(context, uri) { done, total ->
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        tableProgress = done to total
+                    }
+                }
+                if (result.cells.isEmpty()) {
+                    ocrError = context.getString(R.string.import_table_empty)
+                } else {
+                    // 不落到文本框：识别率只有六成，逐格对照原图校对比在大段文字里找错快得多。
+                    reviewCells = result.cells
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // 找不到表格线时抛出的说明更具体，优先展示它
+                ocrError = e.message?.takeIf { it.isNotBlank() }
+                    ?: context.getString(R.string.import_table_failed)
+            } finally {
+                isRecognizingTable = false
             }
         }
     }
@@ -365,6 +403,33 @@ fun ImportSheet(
 
     // Source selection stays compact; keyboard input and long help are full-page tasks.
     // Keep this session alive beneath the task so cancelling a preview restores the input.
+    // 校对页用全屏 Dialog 承载：不改变导入面板既有的布局层级，退出后原样回到粘贴面板。
+    val reviewing = reviewCells
+    if (reviewing != null) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { reviewCells = null },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            TimetableReviewScreen(
+                initial = reviewing,
+                onCancel = { reviewCells = null },
+                onFinished = { edited ->
+                    reviewCells = null
+                    inputText = com.imsx3d.classy.util.TableTimetableOcr.toText(edited)
+                    scope.launch {
+                        isLoading = true
+                        try {
+                            buildImportPreview(inputText, state, context) { errorMsg = it }
+                                ?.let { preview = it }
+                        } finally {
+                            isLoading = false
+                        }
+                    }
+                },
+            )
+        }
+    }
+
     if (showTextEntry) {
         ImportReviewPage(
             onDismissRequest = { showTextEntry = false },
@@ -387,6 +452,32 @@ fun ImportSheet(
                             stringResource(
                                 if (isRecognizing) R.string.import_ocr_recognizing else R.string.import_ocr_pick
                             )
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            if (!isRecognizing && !isRecognizingTable) tablePicker.launch("image/*")
+                        },
+                        enabled = !isLoading && !closing && !isRecognizing && !isRecognizingTable,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            Icons.Outlined.TableChart,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            when {
+                                isRecognizingTable && tableProgress.second > 0 ->
+                                    stringResource(
+                                        R.string.import_table_progress,
+                                        tableProgress.first,
+                                        tableProgress.second
+                                    )
+                                isRecognizingTable -> stringResource(R.string.import_table_recognizing)
+                                else -> stringResource(R.string.import_table_pick)
+                            }
                         )
                     }
                     if (ocrError != null) {

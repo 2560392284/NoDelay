@@ -31,6 +31,8 @@
 
     <string name="tab_schedule">Schedule</string>
     <string name="tab_today">Today</string>
+    <string name="tab_todos">Todos</string>
+    <string name="tab_focus">Focus</string>
     <string name="tab_mine">Me</string>
     <string name="tab_manage">Manage</string>
 
@@ -101,6 +103,25 @@
     <string name="import_ocr_recognizing">Recognizing…</string>
     <string name="import_ocr_empty">No text found. Try a clearer image.</string>
     <string name="import_ocr_failed">Recognition failed. Please try again.</string>
+    <string name="import_table_pick">Table schedule: import from photo</string>
+    <string name="import_table_recognizing">Reading schedule…</string>
+    <string name="import_table_progress">Reading schedule %1$d/%2$d</string>
+    <string name="import_table_empty">No courses found in this photo. Try a clearer, straight-on shot.</string>
+    <string name="import_table_failed">Schedule recognition failed. Please try again.</string>
+    <string name="review_title">Check recognized cells</string>
+    <string name="review_subtitle">Compare the photo with the text, then move to the next cell</string>
+    <string name="review_progress">Cell %1$d / %2$d</string>
+    <string name="review_left">%1$d left</string>
+    <string name="review_field_name">Course</string>
+    <string name="review_field_teacher">Teacher</string>
+    <string name="review_field_room">Room</string>
+    <string name="review_field_weeks">Weeks</string>
+    <string name="review_field_slot">Day / Period</string>
+    <string name="review_prev">Previous</string>
+    <string name="review_next">Next</string>
+    <string name="review_finish">Finish &amp; preview</string>
+    <string name="review_exit">Exit</string>
+    <string name="review_hint">Day and period come from the cell position, no need to edit</string>
     <string name="import_paste_hint">Paste schedule text…</string>
     <string name="import_file">Import from File</string>
     <string name="import_qr">Scan QR</string>
@@ -161,6 +182,26 @@
     <string name="shortcut_todos_long">View all todos</string>
     <string name="shortcut_today_short">Today</string>
     <string name="shortcut_today_long">View today\'s classes</string>
+
+    <!-- Focus / Pomodoro -->
+    <string name="focus_title">Pomodoro</string>
+    <string name="focus_subtitle">25 minutes focus, 5 minute short break, 15 minute long break</string>
+    <string name="focus_mode_focus">Focus</string>
+    <string name="focus_mode_short">Short break</string>
+    <string name="focus_mode_long">Long break</string>
+    <string name="focus_mode_chip">%1$s · %2$d min</string>
+    <string name="focus_start">Start</string>
+    <string name="focus_start_again">Again</string>
+    <string name="focus_pause">Pause</string>
+    <string name="focus_resume">Resume</string>
+    <string name="focus_abandon">Give up</string>
+    <string name="focus_status_idle">Ready</string>
+    <string name="focus_status_running">Focusing…</string>
+    <string name="focus_status_break">On a break…</string>
+    <string name="focus_status_paused">Paused</string>
+    <string name="focus_status_finished">Done</string>
+    <string name="focus_finished_focus">Focus complete. Take a break.</string>
+    <string name="focus_finished_break">Break over. Back to focus.</string>
     <string name="import_manual">Manual Add</string>
     <string name="import_success">Import successful</string>
     <string name="import_failed">Import failed: %1$s</string>
