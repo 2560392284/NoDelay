@@ -52,9 +52,13 @@
     <string name="schedule_no_course_today">No classes today</string>
 
     <string name="import_title">Import Timetable/Bell Schedule</string>
+    <string name="add_course_title">Add Course</string>
+    <string name="add_course_manual">Add course manually</string>
+    <string name="import_ocr">Scan image</string>
     <string name="manage_current_table">Current Schedule</string>
     <string name="manage_import">Import Timetable/Bell Schedule</string>
     <string name="manage_import_sub">Import timetable or bell schedule from file / text / web</string>
+    <string name="manage_add_sub">Add courses manually, or import from image, text or file</string>
     <string name="manage_new_table">New Schedule</string>
     <string name="manage_new_table_sub">Create a blank schedule, add courses manually</string>
     <string name="manage_new_period_table">New bell schedule</string>
@@ -168,6 +172,11 @@
     <string name="todos_edit">Edit todo</string>
     <string name="todos_field_title">Title</string>
     <string name="todos_field_note">Note</string>
+    <string name="todos_field_course_optional">Link a course (optional)</string>
+    <string name="todos_field_course_value">Course: %1$s</string>
+    <string name="todos_course_picker_title">Choose course</string>
+    <string name="todos_course_none">No course</string>
+    <string name="todos_focus_action">Start focus</string>
     <string name="todos_set_due">Set due date</string>
     <string name="todos_field_due">Due date</string>
     <string name="todos_no_due">No due date</string>
@@ -202,6 +211,17 @@
     <string name="focus_status_finished">Done</string>
     <string name="focus_finished_focus">Focus complete. Take a break.</string>
     <string name="focus_finished_break">Break over. Back to focus.</string>
+    <string name="focus_target_todo_prefix">Todo · %1$s</string>
+    <string name="focus_target_course_prefix">Course · %1$s</string>
+    <string name="focus_target_none">Not linked (pick a todo or course)</string>
+    <string name="focus_target_add">Choose</string>
+    <string name="focus_target_change">Change</string>
+    <string name="focus_target_picker_title">Link a todo or course</string>
+    <string name="focus_target_clear">No link</string>
+    <string name="focus_target_todos_section">Todos</string>
+    <string name="focus_target_courses_section">Courses</string>
+    <string name="focus_target_empty">No todos or courses to link</string>
+    <string name="focus_today_stats">Focused today: %1$d sessions · %2$d min</string>
     <string name="import_manual">Manual Add</string>
     <string name="import_success">Import successful</string>
     <string name="import_failed">Import failed: %1$s</string>
@@ -343,6 +363,8 @@
     <string name="course_detail_delete">Delete</string>
     <string name="course_detail_edit_course">Edit this class</string>
     <string name="course_detail_add_todo">Add homework todo</string>
+    <string name="course_detail_related_todos">Related todos (%1$d)</string>
+    <string name="course_detail_view_todos">View all</string>
     <string name="course_field_name">Course</string>
     <string name="course_field_teacher">Teacher</string>
     <string name="course_field_room">Room</string>

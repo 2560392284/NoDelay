@@ -16,6 +16,10 @@ data class TodoEntity(
     @ColumnInfo(name = "note") val note: String = "",
     /** 从课程详情创建时记录课程名；普通待办为空。 */
     @ColumnInfo(name = "courseName") val courseName: String = "",
+    /** 课程组 ID — 课程改名后仍能找回对应课程；旧待办可能为空。 */
+    @ColumnInfo(name = "courseGroupId") val courseGroupId: String = "",
+    /** 课程所在课表 ID，与 courseGroupId 一起定位课程组。 */
+    @ColumnInfo(name = "courseTableId") val courseTableId: Long? = null,
     @ColumnInfo(name = "dueAt") val dueAt: Long? = null,
     @ColumnInfo(name = "completed") val completed: Boolean = false,
     @ColumnInfo(name = "createdAt") val createdAt: Long,

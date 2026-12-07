@@ -191,6 +191,65 @@ val MIGRATION_12_13 = object : Migration(12, 13) {
     }
 }
 
+/** v13→v14：番茄钟会话表 — 记录每次专注/休息关联的待办与课程。 */
+internal val MIGRATION_13_14_STATEMENTS: List<String> = listOf(
+    """
+    CREATE TABLE IF NOT EXISTS pomodoro_sessions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+        todoId INTEGER,
+        todoTitle TEXT NOT NULL,
+        courseId INTEGER,
+        courseName TEXT NOT NULL,
+        mode TEXT NOT NULL,
+        plannedMinutes INTEGER NOT NULL,
+        actualMinutes INTEGER NOT NULL,
+        completed INTEGER NOT NULL,
+        interrupted INTEGER NOT NULL,
+        startedAt INTEGER NOT NULL,
+        endedAt INTEGER
+    )
+    """.trimIndent(),
+    "CREATE INDEX IF NOT EXISTS index_pomodoro_sessions_startedAt ON pomodoro_sessions(startedAt)",
+    "CREATE INDEX IF NOT EXISTS index_pomodoro_sessions_todoId ON pomodoro_sessions(todoId)",
+    "CREATE INDEX IF NOT EXISTS index_pomodoro_sessions_courseId ON pomodoro_sessions(courseId)",
+)
+
+val MIGRATION_13_14 = object : Migration(13, 14) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        MIGRATION_13_14_STATEMENTS.forEach { db.execSQL(it) }
+    }
+}
+
+/** v14→v15：待办/番茄会话补课程组 ID，课程改名后仍能关联同一门课。 */
+internal val MIGRATION_14_15_STATEMENTS: List<String> = listOf(
+    "ALTER TABLE todos ADD COLUMN courseGroupId TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN courseTableId INTEGER",
+    "ALTER TABLE pomodoro_sessions ADD COLUMN courseGroupId TEXT NOT NULL DEFAULT ''",
+    // 存量待办尽力回填：按课程名在默认课表里找同组课程；找不到则保持空，继续走名称回退。
+    """
+    UPDATE todos SET
+        courseTableId = (
+            SELECT c.tableId FROM courses c
+            JOIN time_tables t ON c.tableId = t.id
+            WHERE c.courseName = todos.courseName AND t.isDefault = 1
+            LIMIT 1
+        ),
+        courseGroupId = (
+            SELECT c.groupId FROM courses c
+            JOIN time_tables t ON c.tableId = t.id
+            WHERE c.courseName = todos.courseName AND t.isDefault = 1
+            LIMIT 1
+        )
+    WHERE courseName != ''
+    """.trimIndent(),
+)
+
+val MIGRATION_14_15 = object : Migration(14, 15) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        MIGRATION_14_15_STATEMENTS.forEach { db.execSQL(it) }
+    }
+}
+
 /** 当前已注册的全部 Migration — AppDatabase.Companion.get() 链入 */
 val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_3_4,
@@ -202,7 +261,9 @@ val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_9_10,
     MIGRATION_10_11,
     MIGRATION_11_12,
-    MIGRATION_12_13
+    MIGRATION_12_13,
+    MIGRATION_13_14,
+    MIGRATION_14_15
 )
 
 /** issue#26: v5→v6 逐条 SQL — 单一事实来源, CourseAliasMigrationTest 用 sqlite-jdbc 直接执行同一份 */

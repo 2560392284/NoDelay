@@ -51,6 +51,10 @@ class EmptyStateFirstTableContractTest {
         findUpward("app/src/main/java/com/imsx3d/classy/ui/screen/manage/ManagementPage.kt").readText()
     }
 
+    private val navHost: String by lazy {
+        findUpward("app/src/main/java/com/imsx3d/classy/ui/nav/SleepyNavHost.kt").readText()
+    }
+
     /** 全部发布语言 (与 AboutLicenseAttributionTest.ALL_RELEASED_LOCALES 同集)。 */
     private val locales = listOf(
         "values", "values-en", "values-zh-rCN"
@@ -158,16 +162,16 @@ class EmptyStateFirstTableContractTest {
             Regex("""autoShowImportSheet:\s*Boolean""").containsMatchIn(managementPage)
         )
         // MainActivity: 空态导入路径 = 会话级 flag 写路径 (onGoImport 置位)
-        // + flag 流入 ManagementPage 的 autoShowImportSheet。
+        // + flag 流入课表管理路由的 autoShowImportSheet。
         assertTrue(
-            "MainActivity 空态导入回调必须置位 autoShow 引导 flag (写路径)",
+            "课表页空态导入回调必须置位 autoShow 引导 flag (写路径)",
             Regex("""onGoImport\s*=\s*\{[^}]*autoShowImportOnce\w*\.value\s*=\s*true""")
                 .containsMatchIn(mainActivity)
         )
         assertTrue(
             "引导 flag 必须流入 ManagementPage 的 autoShowImportSheet 参数",
-            Regex("""ManagementPage\([^)]*autoShowImportSheet\s*=\s*currentTab\s*==\s*Tab\.Manage\s*&&\s*\(autoOnce""")
-                .containsMatchIn(mainActivity)
+            Regex("""ManagementPage\([\s\S]*?autoShowImportSheet\s*=\s*autoImport""")
+                .containsMatchIn(navHost)
         )
     }
 }

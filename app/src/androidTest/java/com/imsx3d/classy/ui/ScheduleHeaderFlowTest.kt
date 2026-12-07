@@ -24,20 +24,34 @@ class ScheduleHeaderFlowTest {
     @get:Rule val compose = createComposeRule()
     private fun label(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
-    @Test fun longTitleKeepsActionsReachableAndRefreshClosesMenu() {
-        var refreshes = 0
+    @Test fun longTitleKeepsActionsReachableAndAddCourseClosesMenu() {
+        var adds = 0
         compose.setContent {
             SleepyThemeProvider {
                 Column(Modifier.widthIn(max = 320.dp)) {
-                    ScheduleHeader("A very long timetable title that must not cover actions", 3, 20,
-                        "2026-08-31", null, {}, false, {}, {}, {}, {}, {}, { refreshes++ }, ViewMode.Cards, {})
+                    ScheduleHeader(
+                        tableName = "A very long timetable title that must not cover actions",
+                        currentWeek = 3,
+                        maxWeek = 20,
+                        startDate = "2026-08-31",
+                        displayContext = null,
+                        onSwitchTable = {},
+                        scaleUncommitted = false,
+                        onScaleCommit = {},
+                        onJumpToActual = {},
+                        onSelectWeek = {},
+                        onAddCourse = { adds++ },
+                        onShare = {},
+                        viewMode = ViewMode.Cards,
+                        onViewModeChange = {},
+                    )
                 }
             }
         }
         compose.onNodeWithContentDescription(label(R.string.schedule_actions)).assertIsDisplayed().performClick()
-        compose.onNodeWithText(label(R.string.schedule_refresh_school)).performScrollTo().performClick()
-        compose.runOnIdle { assertEquals(1, refreshes) }
-        compose.onNodeWithText(label(R.string.schedule_refresh_school)).assertDoesNotExist()
+        compose.onNodeWithText(label(R.string.schedule_add_course)).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(1, adds) }
+        compose.onNodeWithText(label(R.string.schedule_add_course)).assertDoesNotExist()
         compose.onNodeWithContentDescription(label(R.string.schedule_switch_table)).assertIsDisplayed()
     }
 
@@ -49,8 +63,22 @@ class ScheduleHeaderFlowTest {
             CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, 1f)) {
                 SleepyThemeProvider {
                     Column(Modifier.widthIn(max = 340.dp)) {
-                        ScheduleHeader("A long timetable title that will be shortened", 1, 20, start, null,
-                            {}, false, {}, { jumps++ }, {}, {}, {}, {}, ViewMode.Cards, {})
+                        ScheduleHeader(
+                            tableName = "A long timetable title that will be shortened",
+                            currentWeek = 1,
+                            maxWeek = 20,
+                            startDate = start,
+                            displayContext = null,
+                            onSwitchTable = {},
+                            scaleUncommitted = false,
+                            onScaleCommit = {},
+                            onJumpToActual = { jumps++ },
+                            onSelectWeek = {},
+                            onAddCourse = {},
+                            onShare = {},
+                            viewMode = ViewMode.Cards,
+                            onViewModeChange = {},
+                        )
                     }
                 }
             }
@@ -69,8 +97,22 @@ class ScheduleHeaderFlowTest {
             CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, 1.5f)) {
                 SleepyThemeProvider {
                     Column(Modifier.widthIn(max = 260.dp)) {
-                        ScheduleHeader("A long timetable title", 12, 20, "2026-08-31", null,
-                            {}, false, {}, {}, {}, {}, {}, {}, ViewMode.Cards, {})
+                        ScheduleHeader(
+                            tableName = "A long timetable title",
+                            currentWeek = 12,
+                            maxWeek = 20,
+                            startDate = "2026-08-31",
+                            displayContext = null,
+                            onSwitchTable = {},
+                            scaleUncommitted = false,
+                            onScaleCommit = {},
+                            onJumpToActual = {},
+                            onSelectWeek = {},
+                            onAddCourse = {},
+                            onShare = {},
+                            viewMode = ViewMode.Cards,
+                            onViewModeChange = {},
+                        )
                     }
                 }
             }
@@ -87,9 +129,24 @@ class ScheduleHeaderFlowTest {
         var dismissals = 0
         compose.setContent {
             SleepyThemeProvider {
-                ScheduleHeader("Example", 3, 20, "2026-08-31", null,
-                    {}, false, {}, {}, {}, {}, {}, {}, ViewMode.Cards, {},
-                    showInitialGuide = true, onGuideDismissed = { dismissals++ })
+                ScheduleHeader(
+                    tableName = "Example",
+                    currentWeek = 3,
+                    maxWeek = 20,
+                    startDate = "2026-08-31",
+                    displayContext = null,
+                    onSwitchTable = {},
+                    scaleUncommitted = false,
+                    onScaleCommit = {},
+                    onJumpToActual = {},
+                    onSelectWeek = {},
+                    onAddCourse = {},
+                    onShare = {},
+                    viewMode = ViewMode.Cards,
+                    onViewModeChange = {},
+                    showInitialGuide = true,
+                    onGuideDismissed = { dismissals++ },
+                )
             }
         }
         compose.onNodeWithText(label(R.string.schedule_usage_body)).assertIsDisplayed()

@@ -1,18 +1,18 @@
 {
-  "versionCode": 16,
-  "versionName": "0.1.6",
+  "versionCode": 17,
+  "versionName": "0.1.7",
   "notes": {
     "zh": [
-      "导入课表新增「从图片识别文字」：选一张课表截图或照片，离线识别后填入文本框，可先修改错字再预览导入。",
-      "图片识别使用本地离线模型，不需要联网，也不会把图片上传到任何服务器。",
-      "安装包改为只包含 arm64 架构，单个安装包约 39 MB；体积主要来自离线中文识别模型。",
-      "由于只发 arm64 包，32 位系统的老手机暂不支持；华为卓易通等兼容层可尝试安装单架构包。"
+      "底部导航栏重构为五个入口：今日、课表、待办、番茄钟、我的，切换体验更流畅。",
+      "新增番茄钟模块：可设置专注时长，计时过程中切换其他页面不会中断，结束后自动记录。",
+      "待办可以关联课程和番茄钟，今天页面会汇总显示课程相关的待办和专注统计。",
+      "课表管理（添加/编辑课程）改为从课表页右上角菜单进入，主页面不再直接展示管理入口。"
     ],
     "en": [
-      "Import now supports Recognize text from image: pick a schedule screenshot or photo, recognize it offline, then edit the text before previewing the import.",
-      "Image recognition runs fully on-device: no network access and no uploads.",
-      "The APK now ships arm64 only and is about 39 MB; most of the size is the offline Chinese OCR model.",
-      "32-bit devices are no longer supported; compatibility layers such as Huawei Zhuoyitong may work with this single-ABI package."
+      "Bottom navigation bar reorganized into five tabs: Today, Schedule, Todos, Focus, Mine.",
+      "New Pomodoro module: set focus duration, switch to other pages without interrupting the timer, auto-record when done.",
+      "Todos can be linked to courses and pomodoro sessions; the Today tab now aggregates course-related todos and focus stats.",
+      "Course management (add/edit) moved to the schedule page's top-right menu, keeping the main view cleaner."
     ]
   }
 }

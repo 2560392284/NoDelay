@@ -92,9 +92,9 @@ class MineNavRedoCourseListContractTest {
     fun `course list is accessible from management and can add courses`() {
         assertTrue(managementPage.contains("onClick = onOpenCourseList"))
         assertTrue(courseListScreen.contains("onClick = onAddCourse"))
-        val main = findUpward("app/src/main/java/com/imsx3d/classy/MainActivity.kt").readText()
-        assertTrue(main.contains("onOpenCourseList = { navigator.openCourseList() }"))
+        // 课表管理自 v0.1.x 起是课表页右上角进入的子页，接线落在 SleepyNavHost 的路由里。
         val host = findUpward("app/src/main/java/com/imsx3d/classy/ui/nav/SleepyNavHost.kt").readText()
+        assertTrue(host.contains("onOpenCourseList = { navigator.openCourseList() }"))
         assertTrue(host.contains("onAddCourse = { navigator.openAddCourse() }"))
     }
 
@@ -103,7 +103,7 @@ class MineNavRedoCourseListContractTest {
         assertFalse(managementPage.contains("R.string.all_tables"))
         assertTrue(managementPage.contains("onClick = onOpenPeriodTables"))
         assertTrue(managementPage.contains("onClick = onExportRequested"))
-        assertTrue(managementPage.contains("onJwImportRequested ="))
+        assertTrue(managementPage.contains("R.string.add_course_title"))
     }
 
     // ---- C. 课表页撤回胶囊：UI-4w 已整块摘掉（含数据层的 capture/undo/redo 也只剩无 UI 入口的代码）----

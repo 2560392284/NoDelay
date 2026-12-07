@@ -15,8 +15,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -40,16 +41,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.imsx3d.classy.ui.screen.schedule.ScheduleViewModel
 import com.imsx3d.classy.ui.screen.schedule.ViewMode
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.imsx3d.classy.data.entity.CourseEntity
-import com.imsx3d.classy.data.jw.JwImportDraftCodec
-import com.imsx3d.classy.ui.screen.imports.ImportDraft
-import com.imsx3d.classy.ui.screen.imports.JwImportActivity
 import com.imsx3d.classy.ui.screen.edit.AddCourseScreen
 import com.imsx3d.classy.ui.component.NavDockSpec
 import com.imsx3d.classy.ui.component.PillNavigationBar
@@ -62,7 +59,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.platform.LocalDensity
 import com.imsx3d.classy.ui.component.PillNavItemSpec
-import com.imsx3d.classy.ui.screen.manage.ManagementPage
+import com.imsx3d.classy.ui.screen.focus.FocusScreen
+import com.imsx3d.classy.ui.screen.focus.FocusViewModel
+import com.imsx3d.classy.ui.screen.todos.TodosScreen
 import com.imsx3d.classy.ui.screen.widget.WidgetManagementScreen
 import com.imsx3d.classy.ui.screen.widget.WidgetEditScreen
 import com.imsx3d.classy.ui.screen.mine.AllTablesScreen
@@ -354,9 +353,10 @@ class MainActivity : ComponentActivity() {
 }
 
 internal enum class Tab(val labelRes: Int, val icon: ImageVector) {
-    Schedule(R.string.tab_schedule, Icons.Outlined.CalendarMonth),
     Today(R.string.tab_today, Icons.Outlined.Today),
-    Manage(R.string.tab_manage, Icons.Outlined.Settings),
+    Schedule(R.string.tab_schedule, Icons.Outlined.CalendarMonth),
+    Todos(R.string.tab_todos, Icons.Outlined.Checklist),
+    Focus(R.string.tab_focus, Icons.Outlined.Timer),
     Mine(R.string.tab_mine, Icons.Outlined.Person)
 }
 
@@ -408,12 +408,12 @@ private fun AppRoot(
     // (2026-09-21 用户报障)。放这层后 pop 重建首帧即正确。
     val pillBarState = remember { PillBarState() }
 
-    // 外部导入文本 → 切管理页(与旧实现等价,语义不变)。
+    // 外部导入文本 → 打开课表管理子页(与旧实现等价,语义不变)。
     var autoImportTriggered by remember { mutableStateOf(false) }
     LaunchedEffect(pendingImportText) {
         if (pendingImportText != null) {
             autoImportTriggered = true
-            currentTab = Tab.Manage
+            navigator.openManage()
         }
     }
 
@@ -485,9 +485,14 @@ internal fun MainTabs(
     // 注意: scheduleViewMode 会话态仍由 AppRoot 持有(§1.4 契约), 此处只管组合作用域。
     val session = navigator.session
     val draftScope = rememberCoroutineScope()
+    // 番茄钟状态放在 Activity 级 ViewModel：切 tab 后计时继续，回到页面时按时间戳校准。
+    val focusViewModel: FocusViewModel = viewModel()
     // 课程色槽位表：按**整张表**的课程分配一次（同一张表内互不撞色、跨周稳定、三个视图同色）。
     // 计算放在这里 —— 三个视图（网格 / 周视图 / 今日）都是它的子树，一趟提供给全部叶子。
     val tabsState by mainVm.state.collectAsState()
+    // 待办与番茄钟共享同一个 Activity 级 ViewModel：待办页勾选/列表变化会同步到今日页与专注页。
+    val todosViewModel: com.imsx3d.classy.ui.screen.todos.TodosViewModel = viewModel()
+    val allTodos by todosViewModel.todos.collectAsState()
     val courseColorSlots = androidx.compose.runtime.remember(tabsState.courses) {
         com.imsx3d.classy.util.CourseColorUtil.slotsFor(tabsState.courses)
     }
@@ -500,7 +505,9 @@ internal fun MainTabs(
             ScheduleScreen(
                 viewMode = viewMode,
                 onViewModeChange = onViewModeChange,
-                onGoImport = { MainActivity.autoShowImportOnceState.value = true; setCurrentTab(Tab.Manage) },
+                onGoImport = { MainActivity.autoShowImportOnceState.value = true; navigator.openManage() },
+                onOpenManage = { navigator.openManage() },
+                onOpenTodos = { setCurrentTab(Tab.Todos) },
                 onManualAdd = { navigator.openAddCourse() },
                 onQuickAdd = { navigator.openAddCourse(prefill = it) },
                 onCreateTable = onCreateNewTable,
@@ -508,39 +515,37 @@ internal fun MainTabs(
                 onEditCourse = { course -> session.beginEditCourse(course); navigator.openAddCourse(course.id, editing = true) })
         }
         Tab.Today -> holder.SaveableStateProvider(visibleTab.name) {
-            TodayScreen(onEditCourse = { course -> session.beginEditCourse(course); navigator.openAddCourse(course.id, editing = true) })
+            TodayScreen(
+                onEditCourse = { course -> session.beginEditCourse(course); navigator.openAddCourse(course.id, editing = true) },
+                onOpenTodos = { setCurrentTab(Tab.Todos) })
         }
-        Tab.Manage -> holder.SaveableStateProvider(visibleTab.name) {
-            val ctx = LocalContext.current
-            val importCoursesLabel = stringResource(com.imsx3d.classy.R.string.import_courses)
-            // 空态导入引导: autoShowImportOnce 置位过 → 本次进管理页自动弹 ImportSheet, 随即消费清零。
-            // pendingImportText != null 是另一路 (外部 app 分享课表文本进来) 的既有自动弹层, 语义不同并存。
-            val autoOnce = MainActivity.autoShowImportOnceState.value
-            val draftEntities by SleepyApp.get().importDraftRepository.observeAll().collectAsState(initial = emptyList())
-            val drafts = remember(draftEntities, importCoursesLabel) { draftEntities.mapNotNull { entity ->
-                val snapshot = JwImportDraftCodec.fromJson(entity.payloadJson) ?: return@mapNotNull null
-                ImportDraft(
-                    id = entity.id,
-                    name = snapshot.tableName.ifBlank { snapshot.school.name },
-                    details = "${snapshot.courses.size} $importCoursesLabel",
-                )
-            }
-            }
-            ManagementPage(autoShowImportSheet = currentTab == Tab.Manage && (autoOnce || MainActivity.pendingImportText != null || MainActivity.pendingImportToken != null), onAutoShowImportHandled = { MainActivity.autoShowImportOnceState.value = false }, onJwImportRequested = { ctx.startActivity(Intent(ctx, com.imsx3d.classy.ui.screen.imports.JwImportActivity::class.java)) }, onCreateNewTableRequested = onCreateNewTable,
-                onEditCurrentTable = { navigator.openEditTable() }, onExportRequested = { navigator.openExport() },
-                onOpenAllTables = { navigator.openAllTables() },
-                onOpenPeriodTables = { navigator.openPeriodTables() },
-                onOpenCourseList = { navigator.openCourseList() },
-                drafts = drafts,
-                onRestoreDraft = { id ->
-                    ctx.startActivity(Intent(ctx, JwImportActivity::class.java).putExtra(JwImportActivity.EXTRA_DRAFT_ID, id))
-                },
-                onDeleteDraft = { id ->
-                    SleepyApp.get().importDraftRepository.delete(id)
-                },
-                // v7.10.16w 用户 2026-09-10: 导入完成留在管理页 — 此前硬跳课表页(周/网格),
-                // 打断"复制副本→追加导入→继续操作"的管理动线。当前课表摘要卡就地刷新可见。
-                onImported = { /* 留在管理页, 摘要卡就地刷新 */ })
+        Tab.Todos -> holder.SaveableStateProvider(visibleTab.name) {
+            TodosScreen(
+                onStartFocus = { todo ->
+                    val course = tabsState.courses.firstOrNull {
+                        it.groupId == todo.courseGroupId && it.tableId == todo.courseTableId
+                    } ?: tabsState.courses.firstOrNull {
+                        it.tableId == tabsState.currentTable?.id && it.courseName == todo.courseName
+                    }
+                    focusViewModel.setTarget(
+                        com.imsx3d.classy.ui.screen.focus.FocusTarget(
+                            todoId = todo.id,
+                            todoTitle = todo.title,
+                            courseId = course?.id,
+                            courseGroupId = course?.groupId ?: todo.courseGroupId,
+                            courseName = course?.courseName ?: todo.courseName,
+                        )
+                    )
+                    setCurrentTab(Tab.Focus)
+                }
+            )
+        }
+        Tab.Focus -> holder.SaveableStateProvider(visibleTab.name) {
+            FocusScreen(
+                todos = allTodos,
+                courses = tabsState.courses.filter { it.tableId == tabsState.currentTable?.id },
+                viewModel = focusViewModel,
+            )
         }
         Tab.Mine -> holder.SaveableStateProvider(visibleTab.name) {
             MineScreen(

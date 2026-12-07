@@ -24,7 +24,7 @@ import org.junit.Test
  *   1b. **AddCourse 例外**: 编辑/新增课程会话**不纳入**任何保存作用域 —
  *      基线 §1.3 明确编辑课程会话在旋转/进程恢复时安全丢弃(防恢复成空表单重复加课),
  *      必须有恢复守卫锚定此例外;
- *   2. 4 个 tab 的内容切换处同样包 SaveableStateProvider(visibleTab.name);
+ *   2. 每个 tab 的内容切换处同样包 SaveableStateProvider(visibleTab.name);
  *   3. GeneralSettingsScreen 的 languageExpanded 必须 rememberSaveable(折叠展开态跨返回存活);
  *   4. JwImportActivity 的 stage 条件组合必须含 SaveableStateProvider(key=stage 类名);
  *   5. SchoolSelectScreen 的 query 必须 rememberSaveable(搜索词跨 WebView 往返存活)。
@@ -148,10 +148,10 @@ class BackRestoreSaveableContractTest {
         return ""
     }
 
-    /** 契约 2: 4 个 tab 的内容切换处必须包 SaveableStateProvider(visibleTab.name) */
+    /** 契约 2: 每个 tab 的内容切换处必须包 SaveableStateProvider(visibleTab.name) */
     @Test
     fun mainTabs_wraps_each_tab_content_in_SaveableStateProvider() {
-        val tabs = listOf("Schedule", "Today", "Manage", "Mine")
+        val tabs = listOf("Today", "Schedule", "Todos", "Focus", "Mine")
         tabs.forEach { tab ->
             assertTrue(
                 "Tab '$tab' content must be wrapped in SaveableStateProvider(visibleTab.name)",

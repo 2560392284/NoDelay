@@ -122,7 +122,7 @@ object NavDockSpec {
  * (Animatable+spring) 在药丸带上从旧 tab 滑到新 tab; 图标按「图标区间 ∩ thumb 区间」
  * 覆盖率 lerp 变色, 文字逐字符按「字符矩形 ∩ thumb 区间」扫过上色 — 色块边缘扫过哪个字
  * 那个字才变色。thumb 位置 graphicsLayer 直读弹簧浮点值(无 placeRelative 取整量化),
- * 高刷屏下是连续非线性曲线。图标/文字逐帧重组着色(4 项小成本, 同 SegmentedSwitcher 先例)。
+ * 高刷屏下是连续非线性曲线。图标/文字逐帧重组着色(5 项小成本, 同 SegmentedSwitcher 先例)。
  *
  * 几何真值: 各 tab 药丸中心/文字左缘/bar 原点全部 onGloballyPositioned 实测(positionInRoot
  * 差值), SpaceEvenly + 变宽 label 的实际分布不靠推算。布局变化(旋转/语言/形态)时

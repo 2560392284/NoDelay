@@ -41,11 +41,13 @@ import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -79,6 +81,7 @@ import com.imsx3d.classy.ui.component.FullWeekView
 import com.imsx3d.classy.ui.component.SectionHead
 import com.imsx3d.classy.ui.component.SegmentedSwitcher
 import com.imsx3d.classy.ui.component.ShareScheduleSheet
+import com.imsx3d.classy.ui.screen.imports.ImportSheet
 import com.imsx3d.classy.ui.theme.SleepyTheme
 import com.imsx3d.classy.ui.theme.noRippleClickable
 import com.imsx3d.classy.ui.theme.primaryFilledButtonColors
@@ -101,19 +104,24 @@ enum class ViewMode(val labelRes: Int) {
     Cards(R.string.view_cards)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScheduleScreen(
     viewMode: ViewMode,
     onViewModeChange: (ViewMode) -> Unit,
     onGoImport: () -> Unit = {},
+    onOpenManage: () -> Unit = {},
+    onOpenTodos: () -> Unit = {},
     onManualAdd: () -> Unit = {},
     onQuickAdd: (com.imsx3d.classy.util.CourseGridPrefill) -> Unit = {},
     onCreateTable: () -> Unit = {},
     onEditCourse: (CourseEntity) -> Unit = {},
     onOpenSemester: () -> Unit = {},
-    viewModel: ScheduleViewModel = viewModel()
+    viewModel: ScheduleViewModel = viewModel(),
+    todosViewModel: com.imsx3d.classy.ui.screen.todos.TodosViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val todos by todosViewModel.todos.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     var gestureActive by remember { mutableStateOf(false) }
     var moveRequest by remember(state.selectedTableId, state.selectedWeek, viewMode) {
@@ -123,6 +131,21 @@ fun ScheduleScreen(
         com.imsx3d.classy.ui.component.CourseMoveDialog(request, onDismiss = { moveRequest = null })
     }
     var selectedCourse by remember { mutableStateOf<CourseEntity?>(null) }
+    val relatedTodos = remember(todos, selectedCourse) {
+        val course = selectedCourse
+        if (course == null) {
+            emptyList()
+        } else {
+            todos.filter { todo ->
+                !todo.completed && if (todo.courseGroupId.isNotBlank()) {
+                    todo.courseGroupId == course.groupId &&
+                        (todo.courseTableId == null || todo.courseTableId == course.tableId)
+                } else {
+                    todo.courseName == course.courseName
+                }
+            }
+        }
+    }
     // v7.10.5 会话级置顶 override — 网格 onPickTop 与详情弹窗 radio 共用真相源。
     // radio 点击 → 这里瞬时换层(同帧) + AppPrefs 持久化(跨会话),两条通道一次写齐。
     var topOverrides by remember { mutableStateOf(mapOf<String, Long>()) }
@@ -149,6 +172,9 @@ fun ScheduleScreen(
 
     val hasTable = state.tables.isNotEmpty()
     val hasCourses = state.courses.isNotEmpty()
+    // 「添加课程」统一入口：手动添加 / 图片识别 / 粘贴文本 / 文件导入
+    var showAddSheet by remember { mutableStateOf(false) }
+    val addSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     com.imsx3d.classy.ui.component.ScheduleBackground {
     Column(
@@ -200,16 +226,10 @@ fun ScheduleScreen(
                     viewModel.changeWeek(DateUtils.currentWeek(start))
                 },
                 onSelectWeek = { week -> viewModel.changeWeek(week) },
-                onAddCourse = onManualAdd,
+                onAddCourse = { showAddSheet = true },
                 onShare = { showShareSheet = true },
                 onOpenSemester = onOpenSemester,
-                onRefresh = {
-                    state.currentTable?.id?.let { id ->
-                        context.startActivity(android.content.Intent(context,
-                            com.imsx3d.classy.ui.screen.imports.JwImportActivity::class.java)
-                            .putExtra(com.imsx3d.classy.ui.screen.imports.JwImportActivity.EXTRA_REFRESH_TABLE_ID, id))
-                    }
-                }
+                onOpenManage = onOpenManage
             )
 
             if (showShareSheet) {
@@ -404,8 +424,18 @@ fun ScheduleScreen(
                             com.imsx3d.classy.ui.screen.todos.TodosActivity.EXTRA_COURSE_NAME,
                             course.courseName,
                         )
+                        .putExtra(
+                            com.imsx3d.classy.ui.screen.todos.TodosActivity.EXTRA_COURSE_GROUP_ID,
+                            course.groupId,
+                        )
+                        .putExtra(
+                            com.imsx3d.classy.ui.screen.todos.TodosActivity.EXTRA_COURSE_TABLE_ID,
+                            course.tableId,
+                        )
                 )
             },
+            relatedTodos = relatedTodos,
+            onOpenTodos = onOpenTodos,
             onDefaultTopChanged = { clusterKey, repId ->
                 // 勾选瞬间: 会话级换层(网格同帧刷新) + 持久化(跨会话默认)。
                 // v7.10.16r(评审 #4): 同簇轮换态一并清除 — 用户显式选默认置顶,
@@ -415,6 +445,17 @@ fun ScheduleScreen(
                 AppPrefs.putConflictDefaultTop(context, clusterKey, repId)
             }
         )
+
+        // 统一「添加课程」面板：手动添加 / 图片识别 / 粘贴文本 / 文件导入
+        if (showAddSheet) {
+            ImportSheet(
+                sheetState = addSheetState,
+                onDismiss = { showAddSheet = false },
+                onImported = { /* 导入结果由课表数据流刷新 */ },
+                onManualAdd = onManualAdd,
+                viewModel = viewModel,
+            )
+        }
     }
 }
 }

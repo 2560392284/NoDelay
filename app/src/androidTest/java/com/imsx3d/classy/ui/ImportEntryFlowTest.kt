@@ -24,7 +24,7 @@ class ImportEntryFlowTest {
         compose.setContent {
             SleepyThemeProvider {
                 ImportSheet(rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                    onDismiss = {}, onJwImportRequested = {}, onImported = {})
+                    onDismiss = {}, onImported = {}, onManualAdd = {})
             }
         }
     }
@@ -33,7 +33,8 @@ class ImportEntryFlowTest {
         open()
         val bounds = compose.onNodeWithTag("import-source-choices").getUnclippedBoundsInRoot()
         org.junit.Assert.assertTrue(bounds.bottom - bounds.top <= 480.dp)
-        compose.onNodeWithText(label(R.string.import_jw)).assertIsDisplayed()
+        compose.onNodeWithText(label(R.string.add_course_manual)).assertIsDisplayed()
+        compose.onNodeWithText(label(R.string.import_ocr)).assertIsDisplayed()
         compose.onNodeWithText(label(R.string.import_file)).assertIsDisplayed()
         compose.onNodeWithText(label(R.string.format_csv)).assertDoesNotExist()
         compose.onNodeWithText(label(R.string.import_supported_formats)).performClick()

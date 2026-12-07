@@ -60,9 +60,13 @@
 
     <!-- Import / Manage -->
     <string name="import_title">导入课表/作息表</string>
+    <string name="add_course_title">添加课程</string>
+    <string name="add_course_manual">手动添加课程</string>
+    <string name="import_ocr">图片识别</string>
     <string name="manage_current_table">当前课表</string>
     <string name="manage_import">导入课表/作息表</string>
     <string name="manage_import_sub">从文件 / 文本 / 教务导入课表或作息表</string>
+    <string name="manage_add_sub">手动添加课程，或从图片、文本、文件导入</string>
     <string name="manage_new_table">新建课表</string>
     <string name="manage_new_table_sub">创建一张空白课表，手动添加课程</string>
     <string name="manage_new_period_table">新建作息表</string>
@@ -175,6 +179,11 @@
     <string name="todos_edit">编辑待办</string>
     <string name="todos_field_title">标题</string>
     <string name="todos_field_note">备注</string>
+    <string name="todos_field_course_optional">关联课程（可选）</string>
+    <string name="todos_field_course_value">关联课程：%1$s</string>
+    <string name="todos_course_picker_title">选择课程</string>
+    <string name="todos_course_none">不关联</string>
+    <string name="todos_focus_action">开始专注</string>
     <string name="todos_set_due">设置截止日期</string>
     <string name="todos_field_due">截止日期</string>
     <string name="todos_no_due">无截止日期</string>
@@ -209,6 +218,17 @@
     <string name="focus_status_finished">已完成</string>
     <string name="focus_finished_focus">专注完成，休息一下吧</string>
     <string name="focus_finished_break">休息结束，继续专注</string>
+    <string name="focus_target_todo_prefix">待办 · %1$s</string>
+    <string name="focus_target_course_prefix">课程 · %1$s</string>
+    <string name="focus_target_none">未关联（可选待办或课程）</string>
+    <string name="focus_target_add">选择</string>
+    <string name="focus_target_change">更换</string>
+    <string name="focus_target_picker_title">关联待办或课程</string>
+    <string name="focus_target_clear">不关联</string>
+    <string name="focus_target_todos_section">待办</string>
+    <string name="focus_target_courses_section">课程</string>
+    <string name="focus_target_empty">暂无可关联的待办或课程</string>
+    <string name="focus_today_stats">今日专注 %1$d 次 · %2$d 分钟</string>
     <string name="import_manual">手动添加</string>
     <string name="import_success">导入成功</string>
     <string name="import_failed">导入失败：%1$s</string>
@@ -357,6 +377,8 @@
     <string name="course_detail_delete">删除</string>
     <string name="course_detail_edit_course">编辑这节课</string>
     <string name="course_detail_add_todo">添加作业待办</string>
+    <string name="course_detail_related_todos">相关待办（%1$d）</string>
+    <string name="course_detail_view_todos">查看全部</string>
     <string name="conflict_default_top_title">选择默认置顶课程</string>
     <string name="course_field_name">课程</string>
     <string name="course_field_teacher">老师</string>

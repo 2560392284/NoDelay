@@ -28,14 +28,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.School
-import androidx.compose.material.icons.outlined.TableChart
-import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -44,7 +42,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
@@ -94,13 +91,13 @@ import com.imsx3d.classy.ui.component.DialogActionButtons
 import com.imsx3d.classy.ui.component.GlasenseButton
 
 /**
- * 导入课表弹窗 — 取代原 ImportScreen 整页
+ * 添加课程弹窗 — 手动添加与课表/作息表导入的统一入口。
  *
  * 结构（自上而下）：
- *  - 标题栏 "导入课表"
- *  - 教务直连（一行可点）
- *  - 从文本导入（进入独立输入页）
- *  - 从文件导入（一行可点，触发系统选择器）
+ *  - 标题栏 "添加课程"
+ *  - 手动添加课程（进课程表单）
+ *  - 图片识别（课表截图 / 文字截图两条离线识别路径）
+ *  - 粘贴文本 / 从文件导入
  *  - 支持的导入类型（按需打开说明页）
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -108,11 +105,8 @@ import com.imsx3d.classy.ui.component.GlasenseButton
 fun ImportSheet(
     sheetState: SheetState,
     onDismiss: () -> Unit,
-    onJwImportRequested: () -> Unit,
     onImported: () -> Unit,
-    drafts: List<ImportDraft> = emptyList(),
-    onRestoreDraft: (String) -> Unit = {},
-    onDeleteDraft: suspend (String) -> Unit = {},
+    onManualAdd: () -> Unit = {},
     viewModel: ScheduleViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -149,7 +143,7 @@ fun ImportSheet(
     var purePeriodName by remember { mutableStateOf("") }
     val allPeriodTables by viewModel.allPeriodTables.collectAsState(initial = emptyList())
     var closing by remember { mutableStateOf(false) }
-    var showDrafts by remember { mutableStateOf(false) }
+    var showImageChoice by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
 
     fun clearExternalImport() {
@@ -237,6 +231,8 @@ fun ImportSheet(
                 } else {
                     // 只填文本，不直接解析：识别排版不可靠，让用户先校正再点预览。
                     inputText = if (inputText.isBlank()) text else inputText.trimEnd() + "\n" + text
+                    showImageChoice = false
+                    showTextEntry = true
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -267,6 +263,7 @@ fun ImportSheet(
                 } else {
                     // 不落到文本框：识别率只有六成，逐格对照原图校对比在大段文字里找错快得多。
                     reviewCells = result.cells
+                    showImageChoice = false
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -325,7 +322,7 @@ fun ImportSheet(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            // 标题与草稿入口
+            // 标题
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -333,32 +330,31 @@ fun ImportSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.import_title),
+                    text = stringResource(R.string.add_course_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = colors.onSurface,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(
-                    onClick = { if (!isLoading && !closing) showDrafts = true },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(androidx.compose.foundation.shape.CircleShape)
-                        .background(colors.primaryContainer)
-                ) {
-                    // 2026-09-16 用户: 书签不像草稿箱 — 换带盖收纳箱 Inventory2
-                    Icon(
-                        imageVector = Icons.Outlined.Inventory2,
-                        contentDescription = stringResource(R.string.import_drafts),
-                        tint = colors.onPrimaryContainer
-                    )
-                }
             }
-            // 行 1：教务直连
+
+            // 行 1：手动添加课程（合并原「添加课程」入口）
             ImportMethodRow(
-                icon = Icons.Outlined.School,
-                label = stringResource(R.string.import_jw),
+                icon = Icons.Outlined.Add,
+                label = stringResource(R.string.add_course_manual),
                 onClick = {
-                    if (!isLoading && !closing) closeThen(onJwImportRequested)
+                    if (!isLoading && !closing) closeThen(onManualAdd)
+                }
+            )
+
+            // 行 2：图片识别（课表截图 / 文字截图，独立于粘贴文本）
+            ImportMethodRow(
+                icon = Icons.Outlined.Image,
+                label = stringResource(R.string.import_ocr),
+                onClick = {
+                    if (!isLoading && !closing) {
+                        ocrError = null
+                        showImageChoice = true
+                    }
                 }
             )
 
@@ -369,7 +365,7 @@ fun ImportSheet(
                 onClick = { if (!isLoading && !closing) showTextEntry = true }
             )
 
-            // 行 3：从文件导入
+            // 行 4：从文件导入
             ImportMethodRow(
                 icon = Icons.Outlined.FileUpload,
                 label = stringResource(R.string.import_file),
@@ -437,56 +433,6 @@ fun ImportSheet(
             busy = isLoading || closing,
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = { if (!isRecognizing) imagePicker.launch("image/*") },
-                        enabled = !isLoading && !closing && !isRecognizing,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            Icons.Outlined.Image,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            stringResource(
-                                if (isRecognizing) R.string.import_ocr_recognizing else R.string.import_ocr_pick
-                            )
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            if (!isRecognizing && !isRecognizingTable) tablePicker.launch("image/*")
-                        },
-                        enabled = !isLoading && !closing && !isRecognizing && !isRecognizingTable,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            Icons.Outlined.TableChart,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            when {
-                                isRecognizingTable && tableProgress.second > 0 ->
-                                    stringResource(
-                                        R.string.import_table_progress,
-                                        tableProgress.first,
-                                        tableProgress.second
-                                    )
-                                isRecognizingTable -> stringResource(R.string.import_table_recognizing)
-                                else -> stringResource(R.string.import_table_pick)
-                            }
-                        )
-                    }
-                    if (ocrError != null) {
-                        Text(
-                            ocrError!!,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
                     TextField(
                         value = inputText,
                         onValueChange = { inputText = it },
@@ -582,14 +528,71 @@ fun ImportSheet(
         )
     }
 
-    if (showDrafts) {
-        ImportDraftSheet(
-            drafts = drafts,
-            onDismiss = { showDrafts = false },
-            onRestore = { id ->
-                closeThen { onRestoreDraft(id) }
+    // 图片识别独立入口：课表截图（表格逐格校对） / 文字截图（识别后先改错再解析）
+    if (showImageChoice) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isRecognizing && !isRecognizingTable) {
+                    showImageChoice = false
+                    ocrError = null
+                }
             },
-            onDelete = onDeleteDraft
+            title = { Text(stringResource(R.string.import_ocr)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = {
+                            if (!isRecognizing && !isRecognizingTable) tablePicker.launch("image/*")
+                        },
+                        enabled = !isRecognizing && !isRecognizingTable,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = primaryFilledButtonColors()
+                    ) { Text(stringResource(R.string.import_table_pick)) }
+                    OutlinedButton(
+                        onClick = {
+                            if (!isRecognizing && !isRecognizingTable) imagePicker.launch("image/*")
+                        },
+                        enabled = !isRecognizing && !isRecognizingTable,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.import_ocr_pick)) }
+                    if (isRecognizing) {
+                        Text(
+                            text = stringResource(R.string.import_ocr_recognizing),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                    if (isRecognizingTable) {
+                        Text(
+                            text = if (tableProgress.second > 0) {
+                                stringResource(
+                                    R.string.import_table_progress,
+                                    tableProgress.first,
+                                    tableProgress.second
+                                )
+                            } else {
+                                stringResource(R.string.import_table_recognizing)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                    if (ocrError != null) {
+                        Text(
+                            ocrError!!,
+                            color = colors.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(
+                    onClick = { showImageChoice = false; ocrError = null },
+                    enabled = !isRecognizing && !isRecognizingTable
+                ) { Text(stringResource(R.string.cancel)) }
+            }
         )
     }
 

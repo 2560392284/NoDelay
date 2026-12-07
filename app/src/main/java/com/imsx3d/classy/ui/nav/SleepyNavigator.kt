@@ -47,6 +47,7 @@ class SleepyNavigator(
     fun openAddCourse(courseId: Long = NavSession.NO_ID, editing: Boolean = false,
         prefill: com.imsx3d.classy.util.CourseGridPrefill? = null) =
         push(SleepyRoute.AddCourse(courseId, editing, prefill))
+    fun openManage() = push(SleepyRoute.Manage)
     fun openAllTables() = push(SleepyRoute.AllTables)
     fun openSemester() = push(SleepyRoute.Semester)
     fun openCourseList() = push(SleepyRoute.CourseList)

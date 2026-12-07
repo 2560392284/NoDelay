@@ -22,6 +22,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -43,11 +44,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.imsx3d.classy.R
 import com.imsx3d.classy.data.entity.CourseEntity
+import com.imsx3d.classy.data.entity.TodoEntity
 import com.imsx3d.classy.ui.theme.SleepyTheme
 import com.imsx3d.classy.util.AppPrefs
 import com.imsx3d.classy.util.ConflictCluster
 import com.imsx3d.classy.util.ConflictLayoutEngine
+import com.imsx3d.classy.util.TodoDateUtils
 import com.imsx3d.classy.ui.theme.noRippleClickable
+import java.time.format.DateTimeFormatter
 
 /**
  * 课程详情 Bottom Sheet — 仿 switchable.html .modal-backdrop
@@ -75,6 +79,10 @@ fun CourseDetailSheet(
     onEdit: ((CourseEntity) -> Unit)? = null,
     /** 非空时显示「添加作业待办」按钮，由调用方负责跳转待办页。 */
     onAddTodo: ((CourseEntity) -> Unit)? = null,
+    /** 与本课程同名、未完成的待办；空列表不显示相关待办区。 */
+    relatedTodos: List<TodoEntity> = emptyList(),
+    /** 非空时提供「查看全部待办」入口，由调用方负责切到待办页。 */
+    onOpenTodos: (() -> Unit)? = null,
     onDefaultTopChanged: ((clusterKey: String, layerRepId: Long?) -> Unit)? = null,
     // 用户报障 2026-09-10: 非网格面(详情页)聚簇必须与网格同一时间域 —
     // ownTime 课落库的 startNode/step 是表单占位值, 节点域聚簇会把时间零交集的
@@ -151,6 +159,14 @@ fun CourseDetailSheet(
                     DetailRow(key = stringResource(R.string.course_field_week), value = stringResource(R.string.course_week_range, course.shortNodeString(LocalContext.current), course.startWeek, course.endWeek))
                     if (course.note.isNotBlank()) {
                         DetailRow(key = stringResource(R.string.course_field_note), value = course.note)
+                    }
+
+                    if (onOpenTodos != null && relatedTodos.isNotEmpty()) {
+                        RelatedTodosSection(
+                            todos = relatedTodos,
+                            onOpenTodos = onOpenTodos,
+                            enabled = !closing,
+                        )
                     }
 
                     // 默认置顶选择区 — 仅冲突簇显示
@@ -339,5 +355,60 @@ private fun DetailRow(key: String, value: String) {
             color = g.content,
             modifier = Modifier.weight(1f)
         )
+    }
+}
+
+/** 课程详情里的关联待办：最多列 3 条，整行 / 「查看全部」都切到待办页。 */
+@Composable
+private fun RelatedTodosSection(
+    todos: List<TodoEntity>,
+    onOpenTodos: () -> Unit,
+    enabled: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.course_detail_related_todos, todos.size),
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onOpenTodos, enabled = enabled) {
+                Text(stringResource(R.string.course_detail_view_todos))
+            }
+        }
+        todos.take(3).forEach { todo ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(SleepyTheme.shapes.medium)
+                    .noRippleClickable(onOpenTodos)
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "•",
+                    color = colors.primary,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = todo.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    TodoDateUtils.dueDate(todo)?.let { due ->
+                        Text(
+                            text = due.format(DateTimeFormatter.ofPattern("MM-dd")),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
     }
 }

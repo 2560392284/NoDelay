@@ -9,6 +9,7 @@ import com.imsx3d.classy.data.dao.CountdownDao
 import com.imsx3d.classy.data.dao.ExamDao
 import com.imsx3d.classy.data.dao.ImportDraftDao
 import com.imsx3d.classy.data.dao.PeriodTableDao
+import com.imsx3d.classy.data.dao.PomodoroDao
 import com.imsx3d.classy.data.dao.TimeTableDao
 import com.imsx3d.classy.data.dao.TodoDao
 import com.imsx3d.classy.data.entity.CourseEntity
@@ -16,6 +17,7 @@ import com.imsx3d.classy.data.entity.CountdownEntity
 import com.imsx3d.classy.data.entity.ExamEntity
 import com.imsx3d.classy.data.entity.ImportDraftEntity
 import com.imsx3d.classy.data.entity.PeriodTableEntity
+import com.imsx3d.classy.data.entity.PomodoroSessionEntity
 import com.imsx3d.classy.data.entity.TimeTableEntity
 import com.imsx3d.classy.data.entity.TodoEntity
 
@@ -28,8 +30,9 @@ import com.imsx3d.classy.data.entity.TodoEntity
         CountdownEntity::class,
         ExamEntity::class,
         TodoEntity::class,
+        PomodoroSessionEntity::class,
     ],
-    version = 13,
+    version = 15,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -41,6 +44,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun countdownDao(): CountdownDao
     abstract fun examDao(): ExamDao
     abstract fun todoDao(): TodoDao
+    abstract fun pomodoroDao(): PomodoroDao
 
     companion object {
         private const val DB_NAME = "sleepy.db"

@@ -94,6 +94,7 @@ import java.util.Locale
 @Composable
 fun TodayScreen(
     onEditCourse: (CourseEntity) -> Unit = {},
+    onOpenTodos: () -> Unit = {},
     viewModel: ScheduleViewModel = viewModel(),
     eventsViewModel: EventsViewModel = viewModel(),
     todosViewModel: TodosViewModel = viewModel()
@@ -109,6 +110,17 @@ fun TodayScreen(
     }
     val nearestExam = exams.firstOrNull { it.examAt >= System.currentTimeMillis() }
     val todayTodos = TodoDateUtils.pendingForReminder(todos, today).take(3)
+    val courseNameByGroup = remember(state.courses) {
+        state.courses.associate { "${it.tableId}:${it.groupId}" to it.courseName }
+    }
+    val courseNameFor: (TodoEntity) -> String = { todo ->
+        if (todo.courseGroupId.isBlank()) {
+            todo.courseName
+        } else {
+            courseNameByGroup["${todo.courseTableId ?: -1L}:${todo.courseGroupId}"]
+                ?: todo.courseName
+        }
+    }
     val context = LocalContext.current
     val actualWeek = state.currentTable?.let { DateUtils.currentWeek(it.startDate, today) } ?: state.currentWeek
     // 学期外感知: BEFORE_START/AFTER_END 时今日课不按周过滤展示
@@ -135,7 +147,8 @@ fun TodayScreen(
         onOpenEvents = { context.startActivity(Intent(context, EventsActivity::class.java)) },
         todayTodos = todayTodos,
         onToggleTodo = { todo, done -> todosViewModel.setCompleted(todo, done) },
-        onOpenTodos = { context.startActivity(Intent(context, TodosActivity::class.java)) })
+        onOpenTodos = onOpenTodos,
+        courseNameFor = courseNameFor)
 
     // 详情 Bottom Sheet — 与课表页同一组件同一交互（视觉换装留待 UI-3）
     CourseDetailSheet(
@@ -153,8 +166,21 @@ fun TodayScreen(
             context.startActivity(
                 Intent(context, TodosActivity::class.java)
                     .putExtra(TodosActivity.EXTRA_COURSE_NAME, course.courseName)
+                    .putExtra(TodosActivity.EXTRA_COURSE_GROUP_ID, course.groupId)
+                    .putExtra(TodosActivity.EXTRA_COURSE_TABLE_ID, course.tableId)
             )
-        }
+        },
+        relatedTodos = selectedCourse?.let { course ->
+            todos.filter { todo ->
+                !todo.completed && if (todo.courseGroupId.isNotBlank()) {
+                    todo.courseGroupId == course.groupId &&
+                        (todo.courseTableId == null || todo.courseTableId == course.tableId)
+                } else {
+                    todo.courseName == course.courseName
+                }
+            }
+        }.orEmpty(),
+        onOpenTodos = onOpenTodos
     )
 }
 
@@ -176,6 +202,7 @@ internal fun TodayContent(
     todayTodos: List<TodoEntity> = emptyList(),
     onToggleTodo: (TodoEntity, Boolean) -> Unit = { _, _ -> },
     onOpenTodos: () -> Unit = {},
+    courseNameFor: (TodoEntity) -> String = { it.courseName },
 ) {
     // v7.10.10 今日页冲突分栏 — 与周视图同一引擎同一分组(weekLaneRows):
     // 同一冲突区域保持一组，宽度不足时各栏纵向排列，不改变引擎分组。
@@ -212,7 +239,7 @@ internal fun TodayContent(
             }
 
             item {
-                TodayTodosCard(todayTodos, today, onToggleTodo, onOpenTodos)
+                TodayTodosCard(todayTodos, today, onToggleTodo, onOpenTodos, courseNameFor)
             }
 
             if (todayCourses.isEmpty()) {
@@ -471,6 +498,7 @@ private fun TodayTodosCard(
     today: LocalDate,
     onToggle: (TodoEntity, Boolean) -> Unit,
     onOpen: () -> Unit,
+    courseNameFor: (TodoEntity) -> String = { it.courseName },
 ) {
     if (todos.isEmpty()) return
     SettingsGroupCard {
@@ -490,7 +518,7 @@ private fun TodayTodosCard(
             SettingsRowDivider()
             SettingsGroupRow(
                 title = todo.title,
-                subtitle = todayTodoSubtitle(todo, today),
+                subtitle = todayTodoSubtitle(todo, today, courseNameFor(todo)),
                 subtitleColor = if (TodoDateUtils.isOverdue(todo, today)) {
                     MaterialTheme.colorScheme.error
                 } else {
@@ -509,7 +537,7 @@ private fun TodayTodosCard(
 }
 
 @Composable
-private fun todayTodoSubtitle(todo: TodoEntity, today: LocalDate): String {
+private fun todayTodoSubtitle(todo: TodoEntity, today: LocalDate, courseName: String = todo.courseName): String {
     val due = TodoDateUtils.dueDate(todo)
     val dueText = when {
         due == null -> stringResource(R.string.todos_no_due)
@@ -519,7 +547,7 @@ private fun todayTodoSubtitle(todo: TodoEntity, today: LocalDate): String {
         )
         else -> stringResource(R.string.todos_today)
     }
-    return listOf(todo.courseName, dueText, todo.note)
+    return listOf(courseName, dueText, todo.note)
         .filter { it.isNotBlank() }
         .joinToString(" · ")
 }

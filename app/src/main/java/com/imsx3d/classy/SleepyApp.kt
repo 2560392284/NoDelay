@@ -8,6 +8,7 @@ import com.imsx3d.classy.data.AppDatabase
 import com.imsx3d.classy.data.repository.ScheduleRepository
 import com.imsx3d.classy.data.repository.ImportDraftRepository
 import com.imsx3d.classy.data.repository.EventsRepository
+import com.imsx3d.classy.data.repository.PomodoroRepository
 import com.imsx3d.classy.data.repository.TodosRepository
 import com.imsx3d.classy.util.AppPrefs
 import com.imsx3d.classy.widget.WidgetPreviewRegistrar
@@ -34,6 +35,7 @@ class SleepyApp : Application() {
     val importDraftRepository: ImportDraftRepository by lazy { ImportDraftRepository(database) }
     val eventsRepository: EventsRepository by lazy { EventsRepository(database) }
     val todosRepository: TodosRepository by lazy { TodosRepository(database) }
+    val pomodoroRepository: PomodoroRepository by lazy { PomodoroRepository(database) }
     val notificationScheduler: CourseNotificationScheduler by lazy {
         CourseNotificationScheduler(this)
     }

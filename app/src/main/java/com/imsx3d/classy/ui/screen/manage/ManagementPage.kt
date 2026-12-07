@@ -8,18 +8,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Class
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.imsx3d.classy.R
-import com.imsx3d.classy.ui.screen.imports.ImportDraft
 import com.imsx3d.classy.ui.screen.imports.ImportSheet
 import com.imsx3d.classy.ui.screen.schedule.ScheduleViewModel
 import com.imsx3d.classy.ui.theme.SleepyTheme
@@ -51,24 +52,21 @@ import com.imsx3d.classy.ui.theme.noRippleClickable
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManagementPage(
-    onJwImportRequested: () -> Unit,
     onCreateNewTableRequested: () -> Unit,
+    onAddCourseRequested: () -> Unit,
     onOpenPeriodTables: () -> Unit = {},
     onOpenCourseList: () -> Unit = {},
     onEditCurrentTable: () -> Unit,
     onExportRequested: () -> Unit = {},
     onOpenAllTables: () -> Unit = {},
     onImported: () -> Unit,
-    drafts: List<ImportDraft> = emptyList(),
-    onRestoreDraft: (String) -> Unit = {},
-    onDeleteDraft: suspend (String) -> Unit = {},
+    onBack: (() -> Unit)? = null,
     viewModel: ScheduleViewModel = viewModel(),
     autoShowImportSheet: Boolean = false,
     onAutoShowImportHandled: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
     val colors = MaterialTheme.colorScheme
-    val context = androidx.compose.ui.platform.LocalContext.current
     val table = state.currentTable
 
     var showImportSheet by remember { mutableStateOf(false) }
@@ -99,11 +97,25 @@ fun ManagementPage(
             // UI-7a: 大标题统一 —— 与「我的」「通用」同一套 32sp largeTitleEmphasized
             //（原来是 headlineMedium ~28sp，三个页面各写各的，摆一起像不同 App）
             item {
-                Text(
-                    text = stringResource(R.string.tab_manage),
-                    style = com.nevoit.glasense.theme.GlasenseTheme.type.largeTitleEmphasized,
-                    color = com.nevoit.glasense.theme.GlasenseTheme.colors.content
-                )
+                if (onBack != null) {
+                    // 作为子页压栈时补状态栏内缩（tab 形态由 Main 路由统一处理 insets）。
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                    ) {
+                        com.imsx3d.classy.ui.component.SettingsPageHeader(
+                            title = stringResource(R.string.tab_manage),
+                            onBack = onBack,
+                        )
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.tab_manage),
+                        style = com.nevoit.glasense.theme.GlasenseTheme.type.largeTitleEmphasized,
+                        color = com.nevoit.glasense.theme.GlasenseTheme.colors.content
+                    )
+                }
             }
 
             // 当前课表摘要
@@ -156,16 +168,6 @@ fun ManagementPage(
                             onClick = onOpenCourseList
                         )
                         ManageCard(
-                            icon = Icons.Outlined.Refresh,
-                            title = stringResource(R.string.schedule_refresh_school),
-                            subtitle = stringResource(R.string.jw_refresh_short),
-                            onClick = {
-                                context.startActivity(android.content.Intent(context,
-                                    com.imsx3d.classy.ui.screen.imports.JwImportActivity::class.java)
-                                    .putExtra(com.imsx3d.classy.ui.screen.imports.JwImportActivity.EXTRA_REFRESH_TABLE_ID, table.id))
-                            }
-                        )
-                        ManageCard(
                             icon = Icons.Outlined.Edit,
                             title = stringResource(R.string.manage_edit_current),
                             subtitle = stringResource(R.string.manage_edit_current_sub),
@@ -179,9 +181,9 @@ fun ManagementPage(
                         onClick = onOpenPeriodTables
                     )
                     ManageCard(
-                        icon = Icons.Outlined.FileUpload,
-                        title = stringResource(R.string.manage_import),
-                        subtitle = stringResource(R.string.manage_import_sub),
+                        icon = Icons.Outlined.Add,
+                        title = stringResource(R.string.add_course_title),
+                        subtitle = stringResource(R.string.manage_add_sub),
                         onClick = { showImportSheet = true }
                     )
                     if (table == null) {
@@ -207,14 +209,8 @@ fun ManagementPage(
         ImportSheet(
             sheetState = sheetState,
             onDismiss = { showImportSheet = false },
-            onJwImportRequested = {
-                showImportSheet = false
-                onJwImportRequested()
-            },
+            onManualAdd = onAddCourseRequested,
             onImported = onImported,
-            drafts = drafts,
-            onRestoreDraft = onRestoreDraft,
-            onDeleteDraft = onDeleteDraft,
             viewModel = viewModel
         )
     }

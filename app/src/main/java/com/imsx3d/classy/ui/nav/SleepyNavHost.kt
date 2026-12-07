@@ -66,6 +66,7 @@ import com.imsx3d.classy.ui.component.PillNavItemSpec
 import com.imsx3d.classy.ui.component.PillBarState
 import com.imsx3d.classy.ui.component.LocalNavExtraBottomPadding
 import com.imsx3d.classy.ui.screen.edit.AddCourseScreen
+import com.imsx3d.classy.ui.screen.manage.ManagementPage
 import com.imsx3d.classy.ui.screen.mine.AllTablesScreen
 import com.imsx3d.classy.ui.screen.mine.CourseListScreen
 import com.imsx3d.classy.ui.screen.mine.AppearanceScreen
@@ -178,6 +179,27 @@ internal fun SleepyNavHost(
                 onCreateNewTable = onCreateNewTable,
                 updateNoticeVisible = updateNoticeVisible,
                 pillBarState = pillBarState,
+            )
+        }
+
+        entry<SleepyRoute.Manage> {
+            // 导入引导: autoShowImportOnce 置位过 → 本次进管理页自动弹「添加课程」面板, 随即消费清零。
+            // pendingImportText != null 是另一路 (外部 app 分享课表文本进来) 的既有自动弹层, 语义不同并存。
+            val autoImport = MainActivity.autoShowImportOnceState.value ||
+                MainActivity.pendingImportText != null || MainActivity.pendingImportToken != null
+            ManagementPage(
+                onBack = { navigator.pop() },
+                autoShowImportSheet = autoImport,
+                onAutoShowImportHandled = { MainActivity.autoShowImportOnceState.value = false },
+                onCreateNewTableRequested = onCreateNewTable,
+                onAddCourseRequested = { navigator.openAddCourse() },
+                onEditCurrentTable = { navigator.openEditTable() },
+                onExportRequested = { navigator.openExport() },
+                onOpenAllTables = { navigator.openAllTables() },
+                onOpenPeriodTables = { navigator.openPeriodTables() },
+                onOpenCourseList = { navigator.openCourseList() },
+                // 导入完成留在管理页, 摘要卡就地刷新。
+                onImported = { /* 留在管理页, 摘要卡就地刷新 */ },
             )
         }
 
@@ -332,8 +354,9 @@ internal fun SleepyNavHost(
                 onBack = { navigator.pop() },
                 onTry = { navigator.pop(); navigator.push(SleepyRoute.GuideTopic(0)) },
                 onImport = {
-                    navigator.popToMain(); setCurrentTab(Tab.Manage)
+                    navigator.popToMain()
                     MainActivity.autoShowImportOnceState.value = true
+                    navigator.openManage()
                 })
         }
         entry<SleepyRoute.Guide> {
@@ -346,8 +369,12 @@ internal fun SleepyNavHost(
             com.imsx3d.classy.ui.screen.mine.GuideTopicScreen(key.topic, onBack = { navigator.pop() },
                 onDone = { navigator.pop(); navigator.openGuide() }, onOpen = {
                 when (key.topic) {
-                    0, 1 -> { navigator.popToMain(); setCurrentTab(if (key.topic == 0) Tab.Schedule else Tab.Manage)
-                        if (key.topic == 1) MainActivity.autoShowImportOnceState.value = true }
+                    0 -> { navigator.popToMain(); setCurrentTab(Tab.Schedule) }
+                    1 -> {
+                        navigator.popToMain()
+                        MainActivity.autoShowImportOnceState.value = true
+                        navigator.openManage()
+                    }
                     2 -> navigator.openCourseList()
                     3 -> navigator.openAppearance()
                     4 -> navigator.openWidgetManagement()
@@ -420,7 +447,7 @@ internal fun SleepyNavHost(
 }
 
 /**
- * 主页签路由:含底栏(Scaffold 或悬浮 Dock),4 个 tab。
+ * 主页签路由:含底栏(Scaffold 或悬浮 Dock),5 个 tab。
  *
  * 返回键处理:栈空(在 MAIN 上)才接管 — 切到课表页 + 双击退出。
  * 其它页面的返回由 NavHost 自动 pop 处理,这里不拦(拦了反而把栈 pop 错)。

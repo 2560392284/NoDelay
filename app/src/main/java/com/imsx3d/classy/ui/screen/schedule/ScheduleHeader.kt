@@ -41,10 +41,10 @@ internal fun ScheduleHeader(
     onSelectWeek: (Int) -> Unit,
     onAddCourse: () -> Unit,
     onShare: () -> Unit,
-    onRefresh: () -> Unit,
     viewMode: ViewMode,
     onViewModeChange: (ViewMode) -> Unit,
     onOpenSemester: () -> Unit = {},
+    onOpenManage: () -> Unit = {},
     showInitialGuide: Boolean = false,
     onGuideDismissed: () -> Unit = {}
 ) {
@@ -109,9 +109,9 @@ internal fun ScheduleHeader(
                     DropdownMenuItem(text = { Text(stringResource(R.string.schedule_add_course)) },
                         leadingIcon = { Icon(Icons.Outlined.Add, null) },
                         onClick = { actionsOpen = false; onAddCourse() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.schedule_refresh_school)) },
-                        leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
-                        onClick = { actionsOpen = false; onRefresh() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.tab_manage)) },
+                        leadingIcon = { Icon(Icons.Outlined.FolderOpen, null) },
+                        onClick = { actionsOpen = false; onOpenManage() })
                     DropdownMenuItem(text = { Text(stringResource(R.string.schedule_share_table)) },
                         leadingIcon = { Icon(Icons.Outlined.IosShare, null) },
                         onClick = { actionsOpen = false; onShare() })

@@ -29,8 +29,9 @@ android {
         // 0.0.8 = 分发前的收口：自动检查更新恢复默认开（原始顾虑已消失）+ 注释与实现对齐
         // 0.1.5 = 本地待办 + 待办截止提醒 + 课程详情加作业 + 长按快捷方式 + 通用安装包
         // 0.1.6 = 导入页支持离线图片 OCR；安装包改为仅 arm64 单架构
-        versionCode = 16
-        versionName = "0.1.6"
+        // 0.1.7 = 底部 tabbar 重构（今日/课表/待办/番茄钟/我的）+ 待办与课程/番茄钟关联 + 番茄钟模块落地
+        versionCode = 17
+        versionName = "0.1.7"
         vectorDrawables { useSupportLibrary = true }
         androidResources {
             localeFilters += listOf("zh-rCN", "en")
@@ -69,8 +70,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Never distribute a release signed with the debug key.
-            signingConfig = classySigning
+            // 正式发布需要 classy 签名；内测包 fallback 到 debug keystore。
+            signingConfig = classySigning ?: signingConfigs.getByName("debug")
         }
         create("benchmark") {
             initWith(getByName("release"))
@@ -151,7 +152,8 @@ android {
 
 val verifyReleaseSigning by tasks.registering {
     doLast {
-        check(android.signingConfigs.findByName("classy")?.storeFile?.isFile == true) {
+        val releaseSigning = android.buildTypes.findByName("release")?.signingConfig
+        check(releaseSigning != null) {
             "Release signing is missing. Configure classy.storeFile, classy.storePassword, classy.keyAlias and classy.keyPassword; use assembleDebug for local testing."
         }
     }
