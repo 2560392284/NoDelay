@@ -34,6 +34,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  *   v9 → v10: time_tables.jwSourceJson 教务刷新来源；默认空串，不改课程或作息
  *   v10 → v11: 新增倒数日与考试安排两张本地表；不触碰现有课表数据
  *   v11 → v12: 新增待办表；不触碰现有课表、倒数日与考试数据
+ *   v12 → v13: 待办记录来源课程名，便于从课程详情创建作业。
+ *   v13 → v14: 番茄钟会话表 — 记录每次专注/休息关联的待办与课程。
+ *   v14 → v15: 待办/番茄会话补课程组 ID，课程改名后仍能关联同一门课。
+ *   v15 → v16: 弃用 import_drafts 表（教务直连模块整体移除，此表从未被实际使用）。
  */
 val MIGRATION_3_4: Migration = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -250,6 +254,13 @@ val MIGRATION_14_15 = object : Migration(14, 15) {
     }
 }
 
+/** v15→v16: 弃用 import_drafts 表（教务直连模块整体移除，此表从未被实际使用）。 */
+val MIGRATION_15_16 = object : Migration(15, 16) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("DROP TABLE IF EXISTS import_drafts")
+    }
+}
+
 /** 当前已注册的全部 Migration — AppDatabase.Companion.get() 链入 */
 val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_3_4,
@@ -263,7 +274,8 @@ val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_11_12,
     MIGRATION_12_13,
     MIGRATION_13_14,
-    MIGRATION_14_15
+    MIGRATION_14_15,
+    MIGRATION_15_16
 )
 
 /** issue#26: v5→v6 逐条 SQL — 单一事实来源, CourseAliasMigrationTest 用 sqlite-jdbc 直接执行同一份 */

@@ -139,7 +139,7 @@ class IrregularOptionsCollapseTest {
     }
 
     private fun editorSource(): String =
-        findUpward("app/src/main/java/com/imsx3d/classy/ui/screen/edit/AddCourseScreen.kt").readText()
+        findUpward("app/src/main/java/com/imsx3d/classy/ui/screen/edit/AddCourseBlockEditor.kt").readText()
 
     /** IrregularOptionsSection 函数体: 到下一个 @Composable 声明为止 */
     private fun sectionBody(src: String): String =

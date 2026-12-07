@@ -141,29 +141,6 @@ class ThemeFollowSystemContractTest {
         )
     }
 
-    /** 契约 5 (JwImportActivity 同修): 教务导入页同款 configChanges="uiMode" 声明,
-     * 同款 State 驱动 + onCreate 种值, 禁止属性初始化器读 resources。 */
-    @Test
-    fun jwImportActivity_follows_same_contract() {
-        val jwSource: String = loadSource("ui/screen/imports/JwImportActivity.kt")
-        assertTrue(
-            "JwImportActivity must override onConfigurationChanged writing the uiMode state",
-            Regex("""override\s+fun\s+onConfigurationChanged\([^)]*\)[\s\S]{0,300}?\.value\s*=\s*newConfig\.uiMode""")
-                .containsMatchIn(jwSource)
-        )
-        assertFalse(
-            "JwImportActivity must NOT read resources in a property initializer (constructor " +
-                "runs before attachBaseContext → NPE)",
-            Regex("""private\s+val\s+uiNightModeState\s*=\s*mutableStateOf\(\s*\n?\s*resources\.""")
-                .containsMatchIn(jwSource)
-        )
-        assertTrue(
-            "JwImportActivity onCreate must seed uiNightModeState from resources.configuration",
-            Regex("""uiNightModeState\.value\s*=\s*\n?\s*resources\.configuration\.uiMode""")
-                .containsMatchIn(jwSource)
-        )
-    }
-
     /** 契约 2: 手动路径保留 — applyTheme() 重算接线不得移除 */
     @Test
     fun manual_mode_switch_path_is_preserved() {

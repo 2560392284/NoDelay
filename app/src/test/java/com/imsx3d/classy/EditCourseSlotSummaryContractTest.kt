@@ -15,13 +15,13 @@ class EditCourseSlotSummaryContractTest {
 
     private val source: String by lazy {
         sequenceOf(
-            File("app/src/main/java/com/imsx3d/classy/ui/screen/edit/AddCourseScreen.kt"),
-            File("src/main/java/com/imsx3d/classy/ui/screen/edit/AddCourseScreen.kt")
+            File("app/src/main/java/com/imsx3d/classy/ui/screen/edit/AddCourseBlockEditor.kt"),
+            File("src/main/java/com/imsx3d/classy/ui/screen/edit/AddCourseBlockEditor.kt")
         ).first { it.isFile }.readText()
     }
 
     private val summarySource: String by lazy {
-        source.substringAfter("private fun MeetingBlockSummary(")
+        source.substringAfter("fun MeetingBlockSummary(")
             .substringBefore("/** 非常规选项折叠栏")
     }
 

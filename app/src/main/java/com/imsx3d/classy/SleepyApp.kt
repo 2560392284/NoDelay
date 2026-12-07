@@ -6,7 +6,6 @@ import android.os.Build
 import android.util.Log
 import com.imsx3d.classy.data.AppDatabase
 import com.imsx3d.classy.data.repository.ScheduleRepository
-import com.imsx3d.classy.data.repository.ImportDraftRepository
 import com.imsx3d.classy.data.repository.EventsRepository
 import com.imsx3d.classy.data.repository.PomodoroRepository
 import com.imsx3d.classy.data.repository.TodosRepository
@@ -32,7 +31,6 @@ class SleepyApp : Application() {
 
     val database: AppDatabase by lazy { AppDatabase.get(this) }
     val repository: ScheduleRepository by lazy { ScheduleRepository(database) }
-    val importDraftRepository: ImportDraftRepository by lazy { ImportDraftRepository(database) }
     val eventsRepository: EventsRepository by lazy { EventsRepository(database) }
     val todosRepository: TodosRepository by lazy { TodosRepository(database) }
     val pomodoroRepository: PomodoroRepository by lazy { PomodoroRepository(database) }

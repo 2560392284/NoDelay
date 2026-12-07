@@ -1,18 +1,14 @@
 {
-  "versionCode": 17,
-  "versionName": "0.1.7",
+  "versionCode": 18,
+  "versionName": "0.1.8",
   "notes": {
     "zh": [
-      "底部导航栏重构为五个入口：今日、课表、待办、番茄钟、我的，切换体验更流畅。",
-      "新增番茄钟模块：可设置专注时长，计时过程中切换其他页面不会中断，结束后自动记录。",
-      "待办可以关联课程和番茄钟，今天页面会汇总显示课程相关的待办和专注统计。",
-      "课表管理（添加/编辑课程）改为从课表页右上角菜单进入，主页面不再直接展示管理入口。"
+      "移除已下线的教务直连导入模块及其解析代码，安装包体积进一步减小。",
+      "整理课程编辑与课表导入的代码结构，界面和操作方式保持不变，为后续迭代打好基础。"
     ],
     "en": [
-      "Bottom navigation bar reorganized into five tabs: Today, Schedule, Todos, Focus, Mine.",
-      "New Pomodoro module: set focus duration, switch to other pages without interrupting the timer, auto-record when done.",
-      "Todos can be linked to courses and pomodoro sessions; the Today tab now aggregates course-related todos and focus stats.",
-      "Course management (add/edit) moved to the schedule page's top-right menu, keeping the main view cleaner."
+      "Removed the retired campus-system direct import module and its parser code, further reducing the app size.",
+      "Reorganized the code structure of course editing and timetable importing; UI and workflows stay the same."
     ]
   }
 }

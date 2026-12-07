@@ -24,6 +24,8 @@ keystore.properties
 .DS_Store
 
 # 旧 Web 版可能残留的本地目录
+legacy-web/node_modules/
+legacy-web/dist/
 .screenshots/
 .npm-cache/
 .trae-html-share-packages/

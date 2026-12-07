@@ -231,17 +231,6 @@
             android:name=".widget.notification.BeforeClassNotifyReceiver"
             android:exported="false" />
 
-        <!-- 教务直连导入 Activity (v1.0.8 新增) -->
-        <activity
-            android:name=".ui.screen.imports.JwImportActivity"
-            android:configChanges="orientation|screenSize|uiMode"
-            android:exported="false"
-            android:label="教务直连导入"
-            android:theme="@style/Theme.Sleepy" />
-
-        <!-- WeekGridWidget 预览 Activity (debug only, 用于在 emulator 截图验证) -->
-
-
         <!-- Native launcher entry for editing an existing widget.
              taskAffinity="" (2026-09-10): launcher 经 ProxyActivityStarter 启动 configure,
              缺省 affinity=applicationId 使 ActivityStarter 找不到可并入的 task 时

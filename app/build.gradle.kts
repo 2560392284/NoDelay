@@ -30,8 +30,8 @@ android {
         // 0.1.5 = 本地待办 + 待办截止提醒 + 课程详情加作业 + 长按快捷方式 + 通用安装包
         // 0.1.6 = 导入页支持离线图片 OCR；安装包改为仅 arm64 单架构
         // 0.1.7 = 底部 tabbar 重构（今日/课表/待办/番茄钟/我的）+ 待办与课程/番茄钟关联 + 番茄钟模块落地
-        versionCode = 17
-        versionName = "0.1.7"
+        versionCode = 18
+        versionName = "0.1.8"
         vectorDrawables { useSupportLibrary = true }
         androidResources {
             localeFilters += listOf("zh-rCN", "en")
@@ -260,9 +260,6 @@ dependencies {
 
     // Kotlinx Serialization (JSON parsing for WakeUp JSON)
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
-
-    // jsoup (HTML parsing for 教务直连 import)
-    implementation("org.jsoup:jsoup:1.18.1")
 
     // ML Kit 离线中文文字识别（捆绑模型，不依赖 Google Play 服务）
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")

@@ -7,10 +7,9 @@ import org.junit.Test
 /**
  * 返回恢复精确页面状态契约 — 用户报障:
  *   ① 通用设置 → 二级页(节假日/小组件管理) → 返回: 通用设置滚动位置归零、折叠卡全收起;
- *   ② 教务直连导入: 学校列表翻到一半 → 选校进 WebView → 返回: 列表从头开始、搜索词丢失;
- *   ③ 底栏 tab(课表/今日/管理/我的)往返同样丢滚动位置。
+ *   ② 底栏 tab(课表/今日/管理/我的)往返同样丢滚动位置。
  *
- * 根因: MainActivity.AppRoot 与 JwImportActivity 的 stage 机都是条件组合
+ * 根因: MainActivity.AppRoot 的 stage 机是条件组合
  * (if (topOverlay()==X) {...; return}), 被覆盖页整体离开组合树,
  * remember/rememberSaveable 状态销毁 — 且未用 SaveableStateHolder 提供独立
  * 保存作用域, 回来时滚动位置/展开态/输入全部按初始值重建。
@@ -25,9 +24,7 @@ import org.junit.Test
  *      基线 §1.3 明确编辑课程会话在旋转/进程恢复时安全丢弃(防恢复成空表单重复加课),
  *      必须有恢复守卫锚定此例外;
  *   2. 每个 tab 的内容切换处同样包 SaveableStateProvider(visibleTab.name);
- *   3. GeneralSettingsScreen 的 languageExpanded 必须 rememberSaveable(折叠展开态跨返回存活);
- *   4. JwImportActivity 的 stage 条件组合必须含 SaveableStateProvider(key=stage 类名);
- *   5. SchoolSelectScreen 的 query 必须 rememberSaveable(搜索词跨 WebView 往返存活)。
+ *   3. GeneralSettingsScreen 的 languageExpanded 必须 rememberSaveable(折叠展开态跨返回存活)。
  */
 class BackRestoreSaveableContractTest {
 
@@ -44,8 +41,6 @@ class BackRestoreSaveableContractTest {
     private val routesSource: String by lazy { loadSource("ui/nav/SleepyRoutes.kt") }
     private val navigatorSource: String by lazy { loadSource("ui/nav/SleepyNavigator.kt") }
     private val generalSource: String by lazy { loadSource("ui/screen/mine/GeneralSettingsScreen.kt") }
-    private val jwImportSource: String by lazy { loadSource("ui/screen/imports/JwImportActivity.kt") }
-    private val schoolSelectSource: String by lazy { loadSource("ui/screen/imports/SchoolSelectScreen.kt") }
 
     /**
      * 契约 1: Routes 里除 main 之外每个路由常量都必须在 SleepyNavHost 注册为
@@ -174,60 +169,6 @@ class BackRestoreSaveableContractTest {
         assertTrue(
             "languageExpanded must be declared via rememberSaveable",
             Regex("""var\s+languageExpanded\s+by\s+rememberSaveable""").containsMatchIn(generalSource)
-        )
-    }
-
-    /** 契约 4: JwImportActivity 的 stage 条件组合必须含 SaveableStateProvider(key=stage 类名) */
-    @Test
-    fun jwImportActivity_stage_branches_use_SaveableStateProvider() {
-        assertTrue(
-            "JwImportActivity must obtain a SaveableStateHolder via rememberSaveableStateHolder()",
-            Regex("""rememberSaveableStateHolder\(\)""").containsMatchIn(jwImportSource)
-        )
-        // key 用 stage 类名(SelectSchool / WebViewLogin); ConfigureConfirm 是 Dialog 无需滚动恢复但同样包, 统一作用域
-        listOf("SelectSchool", "WebViewLogin", "ConfigureConfirm").forEach { stage ->
-            assertTrue(
-                "Stage '$stage' branch must be wrapped in SaveableStateProvider keyed by stage class name",
-                Regex("""SaveableStateProvider\(\s*[^)]*"$stage"|SaveableStateProvider\(\s*stage::class""").containsMatchIn(jwImportSource)
-            )
-        }
-    }
-
-    /** 契约 5: SchoolSelectScreen 的搜索词必须 rememberSaveable */
-    @Test
-    fun schoolSelectScreen_query_uses_rememberSaveable() {
-        assertFalse(
-            "SchoolSelectScreen query must not be plain remember — search term must survive WebView round-trip",
-            Regex("""var\s+query\s+by\s+remember\s*\{""").containsMatchIn(schoolSelectSource)
-        )
-        assertTrue(
-            "SchoolSelectScreen query must be declared via rememberSaveable",
-            Regex("""var\s+query\s+by\s+rememberSaveable""").containsMatchIn(schoolSelectSource)
-        )
-    }
-
-    /** 契约 6: SchoolRow 校名与第二行「协议 · 网址」首端对齐 — 徽章与间距必须同增同减 */
-    @Test
-    fun schoolRow_badge_and_spacer_share_fate() {
-        // 根因: 徽章 supported 不渲染但 Spacer(6.dp) 无条件画 → 无徽章时校名比
-        // 第二行「协议 · 网址」凭空右移 6dp, 两行首端错位 (2026-09-13 用户报障)。
-        // 锁法: SchoolRow 体内 SchoolStatusBadge 与 Spacer 必须 1:1 同现 (徽章包裹在
-        // status != SUPPORTED 条件内)。禁止无条件 Spacer 回归。
-        val rowStart = schoolSelectSource.indexOf("fun SchoolRow(")
-        assertTrue("SchoolRow composable not found", rowStart >= 0)
-        val rowEnd = schoolSelectSource.indexOf("private fun SchoolStatusBadge", rowStart)
-        assertTrue("Cannot delimit SchoolRow body", rowEnd > rowStart)
-        val rowBody = schoolSelectSource.substring(rowStart, rowEnd)
-        val badgeCount = Regex("""SchoolStatusBadge\(school = school\)""").findAll(rowBody).count()
-        val spacerCount = Regex("""Spacer\(modifier = Modifier\.size\(6\.dp\)\)""").findAll(rowBody).count()
-        assertTrue(
-            "SchoolRow 内 SchoolStatusBadge 与 6dp Spacer 必须成对出现 (同增同减, 首端对齐): badge=$badgeCount spacer=$spacerCount",
-            badgeCount == spacerCount && badgeCount >= 1,
-        )
-        // 徽章调用必须包在 status 条件分支内(禁止无条件调用回归)
-        assertTrue(
-            "SchoolRow 的徽章+Spacer 必须包在 status != SUPPORTED 条件内",
-            Regex("""if\s*\(\s*school\.status\s*!=\s*JwSchoolInfo\.STATUS_SUPPORTED\s*\)\s*\{[^}]*SchoolStatusBadge""").containsMatchIn(rowBody)
         )
     }
 
