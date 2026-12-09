@@ -38,6 +38,7 @@ import com.imsx3d.classy.ui.component.SettingsGroupRow
 import com.imsx3d.classy.ui.component.SettingsRowDivider
 import com.imsx3d.classy.ui.component.SettingsSwitchRow
 import com.imsx3d.classy.util.AppPrefs
+import com.imsx3d.classy.util.HolidayManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -100,6 +101,78 @@ fun GeneralSettingsScreen(onBack: () -> Unit) {
                     }
                 )
             } }
+        // ── 待办：重复任务下一次日期的计算方式 ──
+        item {
+            SectionHeader(
+                title = stringResource(R.string.settings_todos_group),
+                topSpacing = 12.dp
+            )
+        }
+        item {
+            var repeatFollowUp by remember { mutableStateOf(AppPrefs.isTodoRepeatFollowUp(context)) }
+            var repeatExpanded by rememberSaveable { mutableStateOf(false) }
+            val options = listOf(
+                true to stringResource(R.string.settings_todo_repeat_follow_up),
+                false to stringResource(R.string.settings_todo_repeat_strict),
+            )
+            val current = options.first { it.first == repeatFollowUp }.second
+            SettingsGroupCard {
+                SettingsGroupFold(
+                    title = stringResource(R.string.settings_todo_repeat_current, current),
+                    expanded = repeatExpanded,
+                    onToggle = { repeatExpanded = !repeatExpanded },
+                ) {
+                    Column(Modifier.selectableGroup()) {
+                        options.forEachIndexed { index, (value, label) ->
+                            val selected = repeatFollowUp == value
+                            Row(
+                                modifier = Modifier.fillMaxWidth().selectable(
+                                    selected = selected,
+                                    role = androidx.compose.ui.semantics.Role.RadioButton,
+                                    onClick = {
+                                        if (selected) return@selectable
+                                        repeatFollowUp = value
+                                        AppPrefs.setTodoRepeatFollowUp(context, value)
+                                    }
+                                ).heightIn(min = ClassyLayout.minimumTouchTarget)
+                                    .padding(vertical = 10.dp, horizontal = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = label,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = if (selected) colors.primary else colors.onSurface
+                                )
+                                if (selected) Icon(
+                                    Icons.Outlined.Check,
+                                    null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            if (index != options.lastIndex) SettingsRowDivider()
+                        }
+                    }
+                }
+                // 只读提示：内置节假日数据覆盖到哪一年，避免误以为所有年份都会自动跳过节假日
+                val builtInYears = remember { HolidayManager.builtInYears(context) }
+                SettingsRowDivider()
+                SettingsGroupRow(
+                    title = stringResource(R.string.settings_todo_holiday_data),
+                    subtitle = if (builtInYears.isEmpty()) {
+                        stringResource(R.string.settings_todo_holiday_data_none)
+                    } else {
+                        stringResource(
+                            R.string.settings_todo_holiday_data_range,
+                            holidayYearRangeLabel(builtInYears),
+                        )
+                    },
+                )
+            }
+        }
+
         // ── 语言：显示当前语言，展开选择简体中文或 English ──
         item {
             SectionHeader(
@@ -189,4 +262,10 @@ fun GeneralSettingsScreen(onBack: () -> Unit) {
             dismissButton = {}
         )
     }
+}
+
+/** 连续年份压缩为「2025-2027」，不连续时逐个列出。 */
+private fun holidayYearRangeLabel(years: List<Int>): String {
+    val contiguous = years.zipWithNext().all { (a, b) -> b == a + 1 }
+    return if (contiguous) "${years.first()}-${years.last()}" else years.joinToString("、")
 }

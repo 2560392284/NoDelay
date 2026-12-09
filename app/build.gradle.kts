@@ -30,8 +30,9 @@ android {
         // 0.1.5 = 本地待办 + 待办截止提醒 + 课程详情加作业 + 长按快捷方式 + 通用安装包
         // 0.1.6 = 导入页支持离线图片 OCR；安装包改为仅 arm64 单架构
         // 0.1.7 = 底部 tabbar 重构（今日/课表/待办/番茄钟/我的）+ 待办与课程/番茄钟关联 + 番茄钟模块落地
-        versionCode = 18
-        versionName = "0.1.8"
+        // 0.1.9 = 待办支持重复/四象限/标签，内置离线节假日数据，待办列表与编辑页交互重做
+        versionCode = 19
+        versionName = "0.1.9"
         vectorDrawables { useSupportLibrary = true }
         androidResources {
             localeFilters += listOf("zh-rCN", "en")

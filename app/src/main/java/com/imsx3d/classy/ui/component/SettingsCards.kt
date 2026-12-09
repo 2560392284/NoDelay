@@ -77,6 +77,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -327,6 +328,8 @@ fun SettingsGroupRow(
     leading: (@Composable () -> Unit)? = null,
     // UI-20a：破坏性动作行（如「恢复默认设置」）用 `error` 色标题 —— 符合 C3「颜色管状态」
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    // 已完成待办可用删除线弱化标题
+    titleDecoration: TextDecoration? = null,
     // 逾期/警告类副标题可单独染色，默认保持次要文字色
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     trailing: (@Composable RowScope.() -> Unit)? = null,
@@ -349,13 +352,19 @@ fun SettingsGroupRow(
         leading?.invoke()
         Column(modifier = Modifier.weight(1f)) {
             if (titleBadge == null) {
-                Text(text = title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = titleColor,
+                    textDecoration = titleDecoration,
+                )
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.bodyLarge,
                         color = titleColor,
+                        textDecoration = titleDecoration,
                         // fill=false：标题按自身宽度占位，胶囊紧跟在文字后面而不是被推到行尾
                         modifier = Modifier.weight(1f, fill = false)
                     )

@@ -8,7 +8,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,25 +18,32 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,13 +51,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.imsx3d.classy.R
 import com.imsx3d.classy.data.entity.TodoEntity
-import com.imsx3d.classy.ui.component.DatePickerField
-import com.imsx3d.classy.ui.component.GlasenseButton
 import com.imsx3d.classy.ui.component.SectionHeader
 import com.imsx3d.classy.ui.component.SettingsGroupCard
 import com.imsx3d.classy.ui.component.SettingsGroupRow
@@ -118,7 +121,7 @@ class TodosActivity : ComponentActivity() {
 }
 
 /** 待办可选课程：课程组在改名字/改时段后仍保持稳定。 */
-private data class TodoCourseOption(
+internal data class TodoCourseOption(
     val groupId: String,
     val tableId: Long,
     val name: String,
@@ -164,16 +167,44 @@ internal fun TodosScreen(
     var editorTitle by remember {
         mutableStateOf(if (prefillCourse.isBlank()) "" else "$prefillCourse 作业")
     }
+    var editorQuadrant by remember { mutableStateOf(TodoQuadrant.NONE) }
+    var viewModeName by rememberSaveable { mutableStateOf(TodoViewMode.LIST.name) }
+    val viewMode = TodoViewMode.entries.firstOrNull { it.name == viewModeName } ?: TodoViewMode.LIST
+    var completedExpanded by rememberSaveable { mutableStateOf(false) }
+    var tagFilter by rememberSaveable { mutableStateOf("") }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var deleteTarget by remember { mutableStateOf<TodoEntity?>(null) }
+    val existingTags = remember(todos) {
+        todos.map { it.tag.trim() }.filter { it.isNotBlank() }.distinct().sorted()
+    }
+    // 标签被删光或改名后筛选行会消失，这里同步重置筛选条件，避免列表被旧标签锁死
+    LaunchedEffect(tagFilter, existingTags) {
+        if (tagFilter.isNotBlank() && tagFilter !in existingTags) tagFilter = ""
+    }
     val today = LocalDate.now()
+    val query = searchQuery.trim()
+    // isToday() 对已完成项恒为 false，这里直接比较截止日期，统计「今天到期且已完成」
+    val todayCompletedCount = todos.count { it.completed && TodoDateUtils.dueDate(it) == today }
 
-    val todayItems = todos.filter {
+    // 标签与搜索只作用于列表视图；四象限始终展示全部，避免切视图后内容忽多忽少
+    val visibleTodos = todos
+        .filter { tagFilter.isBlank() || it.tag.trim() == tagFilter }
+        .filter {
+            query.isBlank() ||
+                it.title.contains(query, ignoreCase = true) ||
+                it.note.contains(query, ignoreCase = true) ||
+                it.tag.contains(query, ignoreCase = true) ||
+                resolvedCourseName(it).contains(query, ignoreCase = true)
+        }
+    val todayItems = visibleTodos.filter {
         TodoDateUtils.isToday(it, today) || TodoDateUtils.isOverdue(it, today)
     }
-    val upcomingItems = todos.filter { TodoDateUtils.isUpcoming(it, today) }
-    val undatedItems = todos.filter { TodoDateUtils.isUndated(it) }
-    val completedItems = todos.filter { it.completed }
+    val upcomingItems = visibleTodos.filter { TodoDateUtils.isUpcoming(it, today) }
+    val undatedItems = visibleTodos.filter { TodoDateUtils.isUndated(it) }
+    val completedItems = visibleTodos.filter { it.completed }
 
-    fun openEditor(todo: TodoEntity?) {
+    fun openEditor(todo: TodoEntity?, quadrant: Int = TodoQuadrant.NONE) {
         editing = todo
         if (todo == null) {
             editorCourse = ""
@@ -190,42 +221,163 @@ internal fun TodosScreen(
             editorCourseTableId = matched?.tableId ?: todo.courseTableId
         }
         editorTitle = ""
+        editorQuadrant = todo?.quadrant ?: quadrant
         showEditor = true
     }
 
     val listContent: LazyListScope.() -> Unit = {
-        if (todos.isEmpty()) {
+        if (todayCompletedCount > 0) {
             item {
-                SettingsGroupCard {
-                    SettingsGroupRow(
-                        title = stringResource(R.string.todos_empty),
-                        subtitle = stringResource(R.string.todos_empty_hint),
-                    )
-                }
-            }
-        } else {
-            if (todayItems.isNotEmpty()) {
-                item { SectionHeader(title = stringResource(R.string.todos_today_section), topSpacing = 0.dp) }
-                item { TodoGroup(todayItems, today, viewModel, onStartFocus, { resolvedCourseName(it) }, onEdit = { openEditor(it) }) }
-            }
-            if (upcomingItems.isNotEmpty()) {
-                item { SectionHeader(title = stringResource(R.string.todos_upcoming_section), topSpacing = 12.dp) }
-                item { TodoGroup(upcomingItems, today, viewModel, onStartFocus, { resolvedCourseName(it) }, onEdit = { openEditor(it) }) }
-            }
-            if (undatedItems.isNotEmpty()) {
-                item { SectionHeader(title = stringResource(R.string.todos_undated_section), topSpacing = 12.dp) }
-                item { TodoGroup(undatedItems, today, viewModel, onStartFocus, { resolvedCourseName(it) }, onEdit = { openEditor(it) }) }
-            }
-            if (completedItems.isNotEmpty()) {
-                item { SectionHeader(title = stringResource(R.string.todos_completed_section), topSpacing = 12.dp) }
-                item { TodoGroup(completedItems, today, viewModel, onStartFocus, { resolvedCourseName(it) }, onEdit = { openEditor(it) }) }
+                Text(
+                    text = stringResource(R.string.todos_today_completed, todayCompletedCount),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         item {
-            GlasenseButton(
-                text = stringResource(R.string.todos_add),
-                onClick = { openEditor(null) },
+            TodoViewModeChips(
+                mode = viewMode,
+                onModeChange = { viewModeName = it.name },
+                // 搜索框只在列表视图提供，四象限下不显示入口，避免点了没有反应
+                onSearchClick = if (viewMode == TodoViewMode.LIST) {
+                    { searchOpen = true }
+                } else {
+                    null
+                },
             )
+        }
+        if (searchOpen && viewMode == TodoViewMode.LIST) {
+            item {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(stringResource(R.string.todos_search_hint)) },
+                    leadingIcon = {
+                        Icon(Icons.Outlined.Search, contentDescription = null)
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { searchQuery = ""; searchOpen = false }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = stringResource(R.string.cancel),
+                            )
+                        }
+                    },
+                    singleLine = true,
+                )
+            }
+        }
+        if (viewMode == TodoViewMode.LIST && existingTags.isNotEmpty()) {
+            item { TodoTagFilterRow(existingTags, tagFilter) { tagFilter = it } }
+        }
+        when (viewMode) {
+            TodoViewMode.QUADRANT -> item {
+                TodoQuadrantContent(
+                    todos = todos,
+                    today = today,
+                    onToggle = viewModel::setCompleted,
+                    onEdit = { openEditor(it) },
+                    onAddInQuadrant = { openEditor(null, it) },
+                    courseNameFor = { resolvedCourseName(it) },
+                    modifier = Modifier.fillParentMaxHeight(0.78f),
+                )
+            }
+            TodoViewMode.LIST -> {
+                if (visibleTodos.isEmpty()) {
+                    item {
+                        SettingsGroupCard {
+                            SettingsGroupRow(
+                                title = when {
+                                    todos.isEmpty() -> stringResource(R.string.todos_empty)
+                                    query.isNotBlank() -> stringResource(R.string.todos_search_empty)
+                                    else -> stringResource(R.string.todos_filter_empty)
+                                },
+                                subtitle = when {
+                                    todos.isEmpty() -> stringResource(R.string.todos_empty_hint)
+                                    query.isNotBlank() -> stringResource(R.string.todos_search_empty_hint)
+                                    else -> stringResource(R.string.todos_filter_empty_hint)
+                                },
+                            )
+                        }
+                    }
+                } else {
+                    if (todayItems.isNotEmpty()) {
+                        item { SectionHeader(title = stringResource(R.string.todos_today_section), topSpacing = 0.dp) }
+                        item { TodoGroup(todayItems, today, viewModel, onStartFocus, { resolvedCourseName(it) }, onEdit = { openEditor(it) }, onSwipeDelete = { deleteTarget = it }) }
+                    }
+                    if (upcomingItems.isNotEmpty()) {
+                        item { SectionHeader(title = stringResource(R.string.todos_upcoming_section), topSpacing = 12.dp) }
+                        item { TodoGroup(upcomingItems, today, viewModel, onStartFocus, { resolvedCourseName(it) }, onEdit = { openEditor(it) }, onSwipeDelete = { deleteTarget = it }) }
+                    }
+                    if (undatedItems.isNotEmpty()) {
+                        item { SectionHeader(title = stringResource(R.string.todos_undated_section), topSpacing = 12.dp) }
+                        item { TodoGroup(undatedItems, today, viewModel, onStartFocus, { resolvedCourseName(it) }, onEdit = { openEditor(it) }, onSwipeDelete = { deleteTarget = it }) }
+                    }
+                    if (completedItems.isNotEmpty()) {
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .noRippleClickable { completedExpanded = !completedExpanded }
+                                    .padding(top = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.todos_completed_count,
+                                        completedItems.size,
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Icon(
+                                    imageVector = if (completedExpanded) {
+                                        Icons.Outlined.ExpandLess
+                                    } else {
+                                        Icons.Outlined.ExpandMore
+                                    },
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                        if (completedExpanded) {
+                            item { TodoGroup(completedItems, today, viewModel, onStartFocus, { resolvedCourseName(it) }, onEdit = { openEditor(it) }, onSwipeDelete = { deleteTarget = it }) }
+                        }
+                    }
+                }
+            }
+        }
+        // 四象限每格自带「+」，不再需要底部全局添加按钮
+        if (viewMode != TodoViewMode.QUADRANT) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .noRippleClickable { openEditor(null) },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.todos_add),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            }
         }
     }
 
@@ -246,7 +398,9 @@ internal fun TodosScreen(
             initialCourseGroupId = editorCourseGroupId,
             initialCourseTableId = editorCourseTableId,
             initialTitle = editorTitle,
+            initialQuadrant = editorQuadrant,
             courseOptions = courseOptions,
+            existingTags = existingTags,
             onDismiss = { showEditor = false },
             onSave = {
                 viewModel.save(it)
@@ -255,6 +409,30 @@ internal fun TodosScreen(
             onDelete = {
                 viewModel.delete(it.id)
                 showEditor = false
+            },
+        )
+    }
+
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text(stringResource(R.string.todos_delete_title)) },
+            text = { Text(stringResource(R.string.todos_delete_message, target.title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.delete(target.id)
+                    deleteTarget = null
+                }) {
+                    Text(
+                        text = stringResource(R.string.delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
             },
         )
     }
@@ -302,12 +480,72 @@ private fun TodoGroup(
     onStartFocus: ((TodoEntity) -> Unit)?,
     courseNameFor: (TodoEntity) -> String,
     onEdit: (TodoEntity) -> Unit,
+    onSwipeDelete: (TodoEntity) -> Unit,
 ) {
     SettingsGroupCard {
         items.forEachIndexed { index, todo ->
+            // 每行按 id 建立独立组合：删除后同一位置的新行不会继承上一行的滑动状态与闭包
+            key(todo.id) {
+            // 右滑切换完成、左滑删除；滑出后回弹，避免误触造成不可逆操作
+            val dismissState = rememberSwipeToDismissBoxState(
+                confirmValueChange = { value ->
+                    when (value) {
+                        SwipeToDismissBoxValue.StartToEnd -> {
+                            viewModel.setCompleted(todo, !todo.completed)
+                            false
+                        }
+                        SwipeToDismissBoxValue.EndToStart -> {
+                            onSwipeDelete(todo)
+                            false
+                        }
+                        else -> false
+                    }
+                },
+            )
+            SwipeToDismissBox(
+                state = dismissState,
+                enableDismissFromStartToEnd = true,
+                enableDismissFromEndToStart = true,
+                backgroundContent = {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Icon(
+                            imageVector = Icons.Outlined.Delete,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                },
+            ) {
+            // 内容层必须有背景，否则滑动背景图标会透过行内容显示
+            Box(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
             SettingsGroupRow(
                 title = todo.title,
                 subtitle = todoSubtitle(todo, today, courseNameFor(todo)),
+                // 已完成：标题删除线 + 变淡，完成状态一眼可辨
+                titleColor = if (todo.completed) {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                titleDecoration = if (todo.completed) {
+                    androidx.compose.ui.text.style.TextDecoration.LineThrough
+                } else {
+                    null
+                },
                 subtitleColor = if (TodoDateUtils.isOverdue(todo, today)) {
                     MaterialTheme.colorScheme.error
                 } else {
@@ -335,11 +573,15 @@ private fun TodoGroup(
                         Icon(
                             imageVector = Icons.Outlined.ChevronRight,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 },
             )
+            }
+            }
+            }
             if (index != items.lastIndex) SettingsRowDivider()
         }
     }
@@ -348,10 +590,12 @@ private fun TodoGroup(
 @Composable
 private fun todoSubtitle(todo: TodoEntity, today: LocalDate, courseName: String = todo.courseName): String {
     val due = TodoDateUtils.dueDate(todo)
+    // 标签用小号「#标签」前缀呈现，扫列表时即可分辨
+    val tagPrefix = if (todo.tag.isNotBlank()) "#${todo.tag.trim()}" else ""
     if (todo.completed) {
-        // 分组标题已写「已完成」，副标题只留课程、日期与备注，避免重复。
+        // 分组标题已写「已完成」，副标题只留标签、课程、日期与备注，避免重复。
         val dateText = due?.format(DateTimeFormatter.ofPattern("MM-dd", Locale.getDefault())).orEmpty()
-        return listOf(courseName, dateText, todo.note)
+        return listOf(tagPrefix, courseName, dateText, todo.note)
             .filter { it.isNotBlank() }
             .joinToString(" · ")
     }
@@ -368,240 +612,8 @@ private fun todoSubtitle(todo: TodoEntity, today: LocalDate, courseName: String 
             ChronoUnit.DAYS.between(today, due),
         )
     }
-    return listOf(courseName, dueText, todo.note)
+    return listOf(tagPrefix, courseName, dueText, todo.note)
         .filter { it.isNotBlank() }
         .joinToString(" · ")
 }
 
-@Composable
-private fun TodoEditorDialog(
-    initial: TodoEntity?,
-    initialCourseName: String = "",
-    initialCourseGroupId: String = "",
-    initialCourseTableId: Long? = null,
-    initialTitle: String = "",
-    courseOptions: List<TodoCourseOption> = emptyList(),
-    onDismiss: () -> Unit,
-    onSave: (TodoEntity) -> Unit,
-    onDelete: (TodoEntity) -> Unit,
-) {
-    val initialDue = initial?.let { TodoDateUtils.dueDate(it) }
-    val editorKey = initial?.id ?: 0L
-    var title by rememberSaveable(editorKey, initialTitle) {
-        mutableStateOf(initial?.title ?: initialTitle)
-    }
-    var note by rememberSaveable(editorKey, initialTitle) { mutableStateOf(initial?.note.orEmpty()) }
-    var courseName by rememberSaveable(editorKey, initialTitle) {
-        mutableStateOf(initialCourseName.ifBlank { initial?.courseName.orEmpty() })
-    }
-    var courseGroupId by rememberSaveable(editorKey, initialTitle) {
-        mutableStateOf(initialCourseGroupId.ifBlank { initial?.courseGroupId.orEmpty() })
-    }
-    var courseTableId by rememberSaveable(editorKey, initialTitle) {
-        mutableStateOf(initialCourseTableId ?: initial?.courseTableId)
-    }
-    var hasDue by rememberSaveable(editorKey, initialTitle) { mutableStateOf(initial?.dueAt != null) }
-    var dueDate by rememberSaveable(editorKey, initialTitle) {
-        mutableStateOf(initialDue?.toString() ?: LocalDate.now().toString())
-    }
-    var showCoursePicker by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val titleRequired = stringResource(R.string.todos_title_required)
-    val invalidDate = stringResource(R.string.todos_invalid_date)
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                stringResource(
-                    if (initial == null) R.string.todos_new else R.string.todos_edit
-                )
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text(stringResource(R.string.todos_field_title)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text(stringResource(R.string.todos_field_note)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedButton(
-                    onClick = { showCoursePicker = true },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = if (courseName.isBlank()) {
-                            stringResource(R.string.todos_field_course_optional)
-                        } else {
-                            stringResource(R.string.todos_field_course_value, courseName)
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.todos_set_due),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(checked = hasDue, onCheckedChange = { hasDue = it })
-                }
-                if (hasDue) {
-                    DatePickerField(
-                        value = dueDate,
-                        onValueChange = { dueDate = it },
-                        label = stringResource(R.string.todos_field_due),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                error?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error)
-                }
-                if (initial != null) {
-                    TextButton(onClick = { onDelete(initial) }) {
-                        Text(
-                            text = stringResource(R.string.delete),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                if (title.isBlank()) {
-                    error = titleRequired
-                    return@TextButton
-                }
-                val dueAt = if (hasDue) {
-                    val parsed = runCatching { LocalDate.parse(dueDate) }.getOrNull()
-                    if (parsed == null) {
-                        error = invalidDate
-                        return@TextButton
-                    }
-                    TodoDateUtils.startOfDayMillis(parsed)
-                } else null
-                val now = System.currentTimeMillis()
-                onSave(
-                    TodoEntity(
-                        id = initial?.id ?: 0L,
-                        title = title.trim(),
-                        note = note.trim(),
-                        courseName = courseName.trim(),
-                        courseGroupId = courseGroupId.trim(),
-                        courseTableId = courseTableId,
-                        dueAt = dueAt,
-                        completed = initial?.completed ?: false,
-                        createdAt = initial?.createdAt ?: now,
-                        updatedAt = now,
-                    )
-                )
-            }) {
-                Text(stringResource(R.string.save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-    )
-
-    if (showCoursePicker) {
-        CoursePickerDialog(
-            courses = courseOptions,
-            selectedGroupId = courseGroupId,
-            selectedTableId = courseTableId,
-            onSelect = { option ->
-                courseName = option?.name.orEmpty()
-                courseGroupId = option?.groupId.orEmpty()
-                courseTableId = option?.tableId
-                showCoursePicker = false
-            },
-            onDismiss = { showCoursePicker = false },
-        )
-    }
-}
-
-/** 待办关联课程选择器：不关联 + 当前课表的课程组。 */
-@Composable
-private fun CoursePickerDialog(
-    courses: List<TodoCourseOption>,
-    selectedGroupId: String,
-    selectedTableId: Long?,
-    onSelect: (TodoCourseOption?) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.todos_course_picker_title)) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                CoursePickerRow(
-                    text = stringResource(R.string.todos_course_none),
-                    selected = selectedGroupId.isBlank(),
-                    onClick = { onSelect(null) },
-                )
-                courses.forEach { option ->
-                    CoursePickerRow(
-                        text = option.name,
-                        selected = option.groupId == selectedGroupId && option.tableId == selectedTableId,
-                        onClick = { onSelect(option) },
-                    )
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
-}
-
-@Composable
-private fun CoursePickerRow(text: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .noRippleClickable(onClick)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (selected) {
-            Icon(
-                imageVector = Icons.Outlined.Check,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-    }
-}

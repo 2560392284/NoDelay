@@ -278,6 +278,53 @@ class TodoMigrationTest {
     }
 
     @Test
+    fun migration_16_17_adds_repeat_quadrant_and_tag_columns_with_defaults() {
+        openInMemory().use { conn ->
+            MIGRATION_11_12_STATEMENTS.forEach { sql ->
+                conn.createStatement().use { it.execute(sql) }
+            }
+            conn.createStatement().use { st ->
+                st.executeUpdate(
+                    "INSERT INTO todos (title, note, dueAt, completed, createdAt, updatedAt) " +
+                        "VALUES ('旧待办', '', 1000, 0, 1, 1)"
+                )
+            }
+            MIGRATION_16_17_STATEMENTS.forEach { sql ->
+                conn.createStatement().use { it.execute(sql) }
+            }
+            val columns = mutableMapOf<String, Pair<String, Int>>()
+            conn.createStatement().use { st ->
+                st.executeQuery("PRAGMA table_info(todos)").use { rs ->
+                    while (rs.next()) {
+                        columns[rs.getString("name")] =
+                            rs.getString("type") to rs.getInt("notnull")
+                    }
+                }
+            }
+            assertEquals("TEXT", columns["repeatRule"]?.first)
+            assertEquals(1, columns["repeatRule"]?.second)
+            assertEquals("TEXT", columns["repeatSeriesId"]?.first)
+            assertEquals("INTEGER", columns["repeatStage"]?.first)
+            assertEquals("INTEGER", columns["quadrant"]?.first)
+            assertEquals("TEXT", columns["tag"]?.first)
+
+            conn.createStatement().use { st ->
+                st.executeQuery(
+                    "SELECT title, repeatRule, repeatSeriesId, repeatStage, quadrant, tag FROM todos"
+                ).use { rs ->
+                    assertTrue(rs.next())
+                    assertEquals("旧待办", rs.getString("title"))
+                    assertEquals("", rs.getString("repeatRule"))
+                    assertEquals("", rs.getString("repeatSeriesId"))
+                    assertEquals(0, rs.getInt("repeatStage"))
+                    assertEquals(0, rs.getInt("quadrant"))
+                    assertEquals("", rs.getString("tag"))
+                }
+            }
+        }
+    }
+
+    @Test
     fun migration_is_registered_in_chain() {
         assertTrue(
             "MIGRATION_11_12 must be registered in ALL_MIGRATIONS",
@@ -295,10 +342,20 @@ class TodoMigrationTest {
             "MIGRATION_14_15 must be registered in ALL_MIGRATIONS",
             ALL_MIGRATIONS.any { it.startVersion == 14 && it.endVersion == 15 }
         )
+        assertTrue(
+            "MIGRATION_15_16 must be registered in ALL_MIGRATIONS",
+            ALL_MIGRATIONS.any { it.startVersion == 15 && it.endVersion == 16 }
+        )
+        assertTrue(
+            "MIGRATION_16_17 must be registered in ALL_MIGRATIONS",
+            ALL_MIGRATIONS.any { it.startVersion == 16 && it.endVersion == 17 }
+        )
         assertNotNull(MIGRATION_11_12)
         assertNotNull(MIGRATION_12_13)
         assertNotNull(MIGRATION_13_14)
         assertNotNull(MIGRATION_14_15)
+        assertNotNull(MIGRATION_15_16)
+        assertNotNull(MIGRATION_16_17)
         assertNull(
             "待办表不做 destructive migration",
             ALL_MIGRATIONS.firstOrNull { it.endVersion < it.startVersion }

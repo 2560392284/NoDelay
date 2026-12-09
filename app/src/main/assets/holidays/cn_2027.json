@@ -1,0 +1,245 @@
+{
+  "year": 2027,
+  "region": "CN",
+  "dates": [
+    {
+      "date": "2027-01-01",
+      "name": "åæ¦",
+      "name_cn": "åæ¦",
+      "name_en": "New Year's Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-01-02",
+      "name": "åæ¦",
+      "name_cn": "åæ¦",
+      "name_en": "New Year's Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-01-03",
+      "name": "åæ¦",
+      "name_cn": "åæ¦",
+      "name_en": "New Year's Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-01-31",
+      "name": "æ¥èè¡¥ç­",
+      "name_cn": "æ¥èè¡¥ç­",
+      "name_en": "Spring Festival Workday",
+      "type": "transfer_workday"
+    },
+    {
+      "date": "2027-02-05",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-02-06",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-02-07",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-02-08",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-02-09",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-02-10",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-02-11",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-02-12",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-02-13",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-02-14",
+      "name": "æ¥èè¡¥ç­",
+      "name_cn": "æ¥èè¡¥ç­",
+      "name_en": "Spring Festival Workday",
+      "type": "transfer_workday"
+    },
+    {
+      "date": "2027-04-03",
+      "name": "æ¸æè",
+      "name_cn": "æ¸æè",
+      "name_en": "Tomb-Sweeping Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-04-04",
+      "name": "æ¸æè",
+      "name_cn": "æ¸æè",
+      "name_en": "Tomb-Sweeping Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-04-05",
+      "name": "æ¸æè",
+      "name_cn": "æ¸æè",
+      "name_en": "Tomb-Sweeping Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-05-01",
+      "name": "å³å¨è",
+      "name_cn": "å³å¨è",
+      "name_en": "Labor Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-05-02",
+      "name": "å³å¨è",
+      "name_cn": "å³å¨è",
+      "name_en": "Labor Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-05-03",
+      "name": "å³å¨è",
+      "name_cn": "å³å¨è",
+      "name_en": "Labor Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-05-04",
+      "name": "å³å¨è",
+      "name_cn": "å³å¨è",
+      "name_en": "Labor Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-05-05",
+      "name": "å³å¨è",
+      "name_cn": "å³å¨è",
+      "name_en": "Labor Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-05-08",
+      "name": "å³å¨èè¡¥ç­",
+      "name_cn": "å³å¨èè¡¥ç­",
+      "name_en": "Labor Day Workday",
+      "type": "transfer_workday"
+    },
+    {
+      "date": "2027-06-09",
+      "name": "ç«¯åè",
+      "name_cn": "ç«¯åè",
+      "name_en": "Dragon Boat Festival",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-09-15",
+      "name": "ä¸­ç§è",
+      "name_cn": "ä¸­ç§è",
+      "name_en": "Mid-Autumn Festival",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-09-26",
+      "name": "å½åºèè¡¥ç­",
+      "name_cn": "å½åºèè¡¥ç­",
+      "name_en": "National Day Workday",
+      "type": "transfer_workday"
+    },
+    {
+      "date": "2027-10-01",
+      "name": "å½åºè",
+      "name_cn": "å½åºè",
+      "name_en": "National Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-10-02",
+      "name": "å½åºè",
+      "name_cn": "å½åºè",
+      "name_en": "National Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-10-03",
+      "name": "å½åºè",
+      "name_cn": "å½åºè",
+      "name_en": "National Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-10-04",
+      "name": "å½åºè",
+      "name_cn": "å½åºè",
+      "name_en": "National Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-10-05",
+      "name": "å½åºè",
+      "name_cn": "å½åºè",
+      "name_en": "National Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-10-06",
+      "name": "å½åºè",
+      "name_cn": "å½åºè",
+      "name_en": "National Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-10-07",
+      "name": "å½åºè",
+      "name_cn": "å½åºè",
+      "name_en": "National Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-10-09",
+      "name": "å½åºèè¡¥ç­",
+      "name_cn": "å½åºèè¡¥ç­",
+      "name_en": "National Day Workday",
+      "type": "transfer_workday"
+    }
+  ]
+}
+

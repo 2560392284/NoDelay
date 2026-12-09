@@ -30,6 +30,7 @@ object HolidayManager {
     const val TYPE_TRANSFER_WORKDAY = "transfer_workday"
 
     private const val BASE_URL = "https://unpkg.com/holiday-calendar/data/CN/"
+    private const val ASSET_HOLIDAY_DIR = "holidays"
     /** 与 AppPrefs 同一个 SharedPreferences 文件 */
     private const val PREFS_NAME = "sleepy_prefs"
     private const val CONNECT_TIMEOUT_MS = 5000
@@ -45,6 +46,49 @@ object HolidayManager {
     /** Local-only snapshot for first layout. Call on IO; network must not gate a timetable. */
     fun cachedYearEntries(ctx: Context, year: Int): List<HolidayEntry> =
         entriesCache[year] ?: diskCache(ctx, year)?.also { entriesCache[year] = it }.orEmpty()
+
+    /**
+     * 本地可用条目 — 磁盘缓存优先（用户手动刷新过的最新数据），未缓存时回退到
+     * `assets/holidays/cn_<year>.json` 内置数据。不触发网络，供待办「法定工作日」
+     * 等必须立即出结果的判定使用。
+     *
+     * 内置数据来源: https://unpkg.com/holiday-calendar/data/CN/{year}.json
+     * (上游 https://gitcode.com/zy-mayong/publicHoliday, MIT)
+     * 当前收录 2025-2027；每年国务院发布次年放假安排后随版本更新。
+     */
+    fun localYearEntries(ctx: Context, year: Int): List<HolidayEntry> {
+        entriesCache[year]?.takeIf { it.isNotEmpty() }?.let { return it }
+        diskCache(ctx, year)?.takeIf { it.isNotEmpty() }?.let { return it }
+        return builtInYearEntries(ctx, year)
+    }
+
+    /** 内置数据覆盖的年份（升序）— 扫描 assets/holidays/cn_<year>.json，供设置页只读展示。 */
+    fun builtInYears(ctx: Context): List<Int> {
+        return try {
+            ctx.assets.list(ASSET_HOLIDAY_DIR)
+                ?.mapNotNull { name ->
+                    Regex("""cn_(\d{4})\.json""").find(name)
+                        ?.groupValues?.get(1)
+                        ?.toIntOrNull()
+                }
+                ?.sorted()
+                .orEmpty()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    /** 读取 assets 内置离线节假日数据；文件缺失或损坏时返回空列表。 */
+    fun builtInYearEntries(ctx: Context, year: Int): List<HolidayEntry> {
+        return try {
+            val json = ctx.assets.open("$ASSET_HOLIDAY_DIR/cn_$year.json")
+                .bufferedReader(Charsets.UTF_8)
+                .use { it.readText() }
+            parseEntries(json)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
 
     /**
      * 磁盘缓存 — 拉成功一次即落盘, 进程重启后仍有效。

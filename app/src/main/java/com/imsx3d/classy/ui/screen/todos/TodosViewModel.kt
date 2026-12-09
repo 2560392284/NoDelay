@@ -23,14 +23,7 @@ class TodosViewModel : ViewModel() {
     }
 
     fun setCompleted(entity: TodoEntity, completed: Boolean) {
-        viewModelScope.launch {
-            repository.save(
-                entity.copy(
-                    completed = completed,
-                    updatedAt = System.currentTimeMillis(),
-                )
-            )
-        }
+        viewModelScope.launch { repository.setCompleted(entity, completed) }
     }
 
     fun delete(id: Long) {

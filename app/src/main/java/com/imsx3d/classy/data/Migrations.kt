@@ -38,6 +38,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  *   v13 → v14: 番茄钟会话表 — 记录每次专注/休息关联的待办与课程。
  *   v14 → v15: 待办/番茄会话补课程组 ID，课程改名后仍能关联同一门课。
  *   v15 → v16: 弃用 import_drafts 表（教务直连模块整体移除，此表从未被实际使用）。
+ *   v16 → v17: 待办支持重复、四象限与标签。
+ *     - 加 todos.repeatRule / repeatSeriesId / tag (TEXT NOT NULL DEFAULT '')
+ *     - 加 todos.repeatStage / quadrant (INTEGER NOT NULL DEFAULT 0)
+ *     - 旧待办全部为「仅一次、未分类、无标签」，行为不变
  */
 val MIGRATION_3_4: Migration = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -261,6 +265,21 @@ val MIGRATION_15_16 = object : Migration(15, 16) {
     }
 }
 
+/** v16→v17: 待办新增重复规则、重复系列、阶段、四象限与标签列；旧数据按默认值视为普通待办。 */
+val MIGRATION_16_17 = object : Migration(16, 17) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        MIGRATION_16_17_STATEMENTS.forEach { db.execSQL(it) }
+    }
+}
+
+internal val MIGRATION_16_17_STATEMENTS: List<String> = listOf(
+    "ALTER TABLE todos ADD COLUMN repeatRule TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN repeatSeriesId TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN repeatStage INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE todos ADD COLUMN quadrant INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE todos ADD COLUMN tag TEXT NOT NULL DEFAULT ''",
+)
+
 /** 当前已注册的全部 Migration — AppDatabase.Companion.get() 链入 */
 val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_3_4,
@@ -275,7 +294,8 @@ val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_12_13,
     MIGRATION_13_14,
     MIGRATION_14_15,
-    MIGRATION_15_16
+    MIGRATION_15_16,
+    MIGRATION_16_17
 )
 
 /** issue#26: v5→v6 逐条 SQL — 单一事实来源, CourseAliasMigrationTest 用 sqlite-jdbc 直接执行同一份 */

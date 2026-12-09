@@ -32,7 +32,7 @@ class SleepyApp : Application() {
     val database: AppDatabase by lazy { AppDatabase.get(this) }
     val repository: ScheduleRepository by lazy { ScheduleRepository(database) }
     val eventsRepository: EventsRepository by lazy { EventsRepository(database) }
-    val todosRepository: TodosRepository by lazy { TodosRepository(database) }
+    val todosRepository: TodosRepository by lazy { TodosRepository(database, this) }
     val pomodoroRepository: PomodoroRepository by lazy { PomodoroRepository(database) }
     val notificationScheduler: CourseNotificationScheduler by lazy {
         CourseNotificationScheduler(this)

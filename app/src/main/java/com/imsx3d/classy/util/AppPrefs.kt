@@ -781,6 +781,19 @@ object AppPrefs {
     // 强制滚动(实验) — 旧全局一档 (设计 §6)。2026-09-14 起滚动改为 per-widget
     // (WidgetScrollStore), 本 key 只作「从未显式设置过的实例」的迁移默认, 不再写入。
     //
+    // ===== 待办重复 =====
+
+    /** 重复待办完成后, 下一次从今天顺延(true)还是严格按计划日推进(false) — 默认顺延 */
+    const val KEY_TODO_REPEAT_FOLLOW_UP = "todo_repeat_follow_up"
+
+    fun isTodoRepeatFollowUp(ctx: Context): Boolean =
+        sp(ctx).getBoolean(KEY_TODO_REPEAT_FOLLOW_UP, true)
+
+    fun setTodoRepeatFollowUp(ctx: Context, v: Boolean) {
+        sp(ctx).edit().putBoolean(KEY_TODO_REPEAT_FOLLOW_UP, v).apply()
+        notifyChanged(KEY_TODO_REPEAT_FOLLOW_UP)
+    }
+
     // ===== 节假日灰显 =====
 
     /** 法定节假日灰显开关 — 默认 true */

@@ -1,0 +1,237 @@
+{
+  "year": 2025,
+  "region": "CN",
+  "dates": [
+    {
+      "date": "2025-01-01",
+      "name": "åæ¦",
+      "name_cn": "åæ¦",
+      "name_en": "New Year's Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-01-26",
+      "name": "æ¥èè¡¥ç­",
+      "name_cn": "æ¥èè¡¥ç­",
+      "name_en": "Spring Festival Workday",
+      "type": "transfer_workday"
+    },
+    {
+      "date": "2025-01-28",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-01-29",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-01-30",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-01-31",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-02-01",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-02-02",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-02-03",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-02-04",
+      "name": "æ¥è",
+      "name_cn": "æ¥è",
+      "name_en": "Chinese New Year",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-02-08",
+      "name": "æ¥èè¡¥ç­",
+      "name_cn": "æ¥èè¡¥ç­",
+      "name_en": "Spring Festival Workday",
+      "type": "transfer_workday"
+    },
+    {
+      "date": "2025-04-04",
+      "name": "æ¸æè",
+      "name_cn": "æ¸æè",
+      "name_en": "Tomb-Sweeping Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-04-05",
+      "name": "æ¸æè",
+      "name_cn": "æ¸æè",
+      "name_en": "Tomb-Sweeping Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-04-06",
+      "name": "æ¸æè",
+      "name_cn": "æ¸æè",
+      "name_en": "Tomb-Sweeping Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-04-27",
+      "name": "å³å¨èè¡¥ç­",
+      "name_cn": "å³å¨èè¡¥ç­",
+      "name_en": "Labor Day Workday",
+      "type": "transfer_workday"
+    },
+    {
+      "date": "2025-05-01",
+      "name": "å³å¨è",
+      "name_cn": "å³å¨è",
+      "name_en": "Labor Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-05-02",
+      "name": "å³å¨è",
+      "name_cn": "å³å¨è",
+      "name_en": "Labor Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-05-03",
+      "name": "å³å¨è",
+      "name_cn": "å³å¨è",
+      "name_en": "Labor Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-05-04",
+      "name": "å³å¨è",
+      "name_cn": "å³å¨è",
+      "name_en": "Labor Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-05-05",
+      "name": "å³å¨è",
+      "name_cn": "å³å¨è",
+      "name_en": "Labor Day",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-05-31",
+      "name": "ç«¯åè",
+      "name_cn": "ç«¯åè",
+      "name_en": "Dragon Boat Festival",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-06-01",
+      "name": "ç«¯åè",
+      "name_cn": "ç«¯åè",
+      "name_en": "Dragon Boat Festival",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-06-02",
+      "name": "ç«¯åè",
+      "name_cn": "ç«¯åè",
+      "name_en": "Dragon Boat Festival",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-09-28",
+      "name": "å½åºèè¡¥ç­",
+      "name_cn": "å½åºèè¡¥ç­",
+      "name_en": "National Day Workday",
+      "type": "transfer_workday"
+    },
+    {
+      "date": "2025-10-01",
+      "name": "å½åºèãä¸­ç§è",
+      "name_cn": "å½åºèãä¸­ç§è",
+      "name_en": "National Day & Mid-Autumn Festival",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-10-02",
+      "name": "å½åºèãä¸­ç§è",
+      "name_cn": "å½åºèãä¸­ç§è",
+      "name_en": "National Day & Mid-Autumn Festival",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-10-03",
+      "name": "å½åºèãä¸­ç§è",
+      "name_cn": "å½åºèãä¸­ç§è",
+      "name_en": "National Day & Mid-Autumn Festival",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-10-04",
+      "name": "å½åºèãä¸­ç§è",
+      "name_cn": "å½åºèãä¸­ç§è",
+      "name_en": "National Day & Mid-Autumn Festival",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-10-05",
+      "name": "å½åºèãä¸­ç§è",
+      "name_cn": "å½åºèãä¸­ç§è",
+      "name_en": "National Day & Mid-Autumn Festival",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-10-06",
+      "name": "å½åºèãä¸­ç§è",
+      "name_cn": "å½åºèãä¸­ç§è",
+      "name_en": "National Day & Mid-Autumn Festival",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-10-07",
+      "name": "å½åºèãä¸­ç§è",
+      "name_cn": "å½åºèãä¸­ç§è",
+      "name_en": "National Day & Mid-Autumn Festival",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-10-08",
+      "name": "å½åºèãä¸­ç§è",
+      "name_cn": "å½åºèãä¸­ç§è",
+      "name_en": "National Day & Mid-Autumn Festival",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2025-10-11",
+      "name": "å½åºèè¡¥ç­",
+      "name_cn": "å½åºèè¡¥ç­",
+      "name_en": "National Day Workday",
+      "type": "transfer_workday"
+    }
+  ]
+}

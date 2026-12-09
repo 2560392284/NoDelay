@@ -109,7 +109,7 @@ fun TodayScreen(
         (EventDateUtils.daysUntil(it.targetDate, today) ?: -1L) >= 0L
     }
     val nearestExam = exams.firstOrNull { it.examAt >= System.currentTimeMillis() }
-    val todayTodos = TodoDateUtils.pendingForReminder(todos, today).take(3)
+    val todayTodos = TodoDateUtils.pendingForReminder(todos, today)
     val courseNameByGroup = remember(state.courses) {
         state.courses.associate { "${it.tableId}:${it.groupId}" to it.courseName }
     }
@@ -491,7 +491,7 @@ private fun TodayCourseCard(
     }
 }
 
-/** 今日页待办卡 —— 只显示今天到期与已逾期且未完成的条目，最多 3 条。 */
+/** 今日页待办卡 —— 显示当天全部今天到期与已逾期且未完成的条目。 */
 @Composable
 private fun TodayTodosCard(
     todos: List<TodoEntity>,
