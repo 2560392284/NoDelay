@@ -50,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -69,7 +70,6 @@ import com.imsx3d.classy.util.TodoDateUtils
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 /** 本地待办管理页。 */
 class TodosActivity : ComponentActivity() {
@@ -594,7 +594,7 @@ private fun todoSubtitle(todo: TodoEntity, today: LocalDate, courseName: String 
     val tagPrefix = if (todo.tag.isNotBlank()) "#${todo.tag.trim()}" else ""
     if (todo.completed) {
         // 分组标题已写「已完成」，副标题只留标签、课程、日期与备注，避免重复。
-        val dateText = due?.format(DateTimeFormatter.ofPattern("MM-dd", Locale.getDefault())).orEmpty()
+        val dateText = due?.format(DateTimeFormatter.ofPattern("MM-dd", LocalLocale.current.platformLocale)).orEmpty()
         return listOf(tagPrefix, courseName, dateText, todo.note)
             .filter { it.isNotBlank() }
             .joinToString(" · ")
@@ -608,7 +608,7 @@ private fun todoSubtitle(todo: TodoEntity, today: LocalDate, courseName: String 
         due == today -> stringResource(R.string.todos_today)
         else -> stringResource(
             R.string.todos_due_date,
-            due.format(DateTimeFormatter.ofPattern("MM-dd", Locale.getDefault())),
+            due.format(DateTimeFormatter.ofPattern("MM-dd", LocalLocale.current.platformLocale)),
             ChronoUnit.DAYS.between(today, due),
         )
     }

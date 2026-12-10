@@ -31,8 +31,9 @@ android {
         // 0.1.6 = 导入页支持离线图片 OCR；安装包改为仅 arm64 单架构
         // 0.1.7 = 底部 tabbar 重构（今日/课表/待办/番茄钟/我的）+ 待办与课程/番茄钟关联 + 番茄钟模块落地
         // 0.1.9 = 待办支持重复/四象限/标签，内置离线节假日数据，待办列表与编辑页交互重做
-        versionCode = 19
-        versionName = "0.1.9"
+        // 0.2.0 = 修复切换系统语言后待办日期格式不刷新；清理冗余版本判断与未使用资源
+        versionCode = 20
+        versionName = "0.2.0"
         vectorDrawables { useSupportLibrary = true }
         androidResources {
             localeFilters += listOf("zh-rCN", "en")
@@ -136,6 +137,12 @@ android {
             "StateFlowValueCalledInComposition",
             "UnusedBoxWithConstraintsScope",
             "ModifierParameter",
+            // 本仓库语言基线是中文: 默认 values/strings.xml 即中文文案,
+            // 英文译文在 values-en/, values-zh-rCN/ 只是部分覆盖子集。
+            // lint 默认假设 values/ 是英文, 于是把 175 个中文字符串误报为
+            // "not translated in zh"。实际中英文案齐全, 故关闭该检查。
+            // 若将来新增文案, 请同时维护 values/(zh) 与 values-en/ 两处。
+            "MissingTranslation",
         )
     }
 

@@ -1,18 +1,14 @@
 {
-  "versionCode": 19,
-  "versionName": "0.1.9",
+  "versionCode": 20,
+  "versionName": "0.2.0",
   "notes": {
     "zh": [
-      "待办支持重复：仅一次、每天、每周、每月、每 N 天、法定工作日与艾宾浩斯复习，完成后自动生成下一条。",
-      "待办新增四象限视图与标签筛选；列表支持搜索、右滑完成、左滑删除与已完成折叠。",
-      "新建待办改为全屏页，可设置标签、象限与重复；今日页展示当天全部待办。",
-      "内置 2025-2027 法定节假日数据，法定工作日判断无需联网。"
+      "修复了切换系统语言后，待办列表日期格式不会即时刷新的问题。",
+      "清理了冗余代码与未使用的资源文件，提升应用稳定性。"
     ],
     "en": [
-      "Repeating todos: once, daily, weekly, monthly, every N days, legal workdays, and Ebbinghaus review; the next occurrence is created automatically on completion.",
-      "New todo quadrant view and tag filtering; the list supports search, swipe to complete, swipe to delete, and a collapsible completed section.",
-      "The todo editor is now a full-screen page with tag, quadrant, and repeat options; Today shows all of today's todos.",
-      "Built-in 2025-2027 holiday data, so workday checks no longer need a network connection."
+      "Fixed an issue where todo date formats did not refresh immediately after changing the system language.",
+      "Removed redundant code and unused resources for improved stability."
     ]
   }
 }

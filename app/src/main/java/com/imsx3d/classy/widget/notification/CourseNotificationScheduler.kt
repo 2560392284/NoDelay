@@ -370,7 +370,6 @@ class CourseNotificationScheduler(private val context: Context) {
     // ==================== Helpers ====================
 
     internal fun createChannels() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(
             CHANNEL_DAILY,
@@ -662,9 +661,9 @@ class BeforeClassNotifyReceiver : BroadcastReceiver() {
         //   旧代码在 SDK>=36 单独静态 post 一次就 return，导致进度条停在 0 不更新。
 
         // FluidCloudService 接管流体云：前台服务每 15s 循环 re-post ProgressStyle 通知推进进度条。
-        // SDK>=26（含 Android 16）统一走此路径。
+        // SDK>=26（含 Android 16）统一走此路径；minSdk=26，无需再判断版本。
         var liveStarted = false
-        if (fluid && Build.VERSION.SDK_INT >= 26) {
+        if (fluid) {
             val serviceIntent = Intent(context, FluidCloudService::class.java).apply {
                 putExtra("courseName", courseName)
                 putExtra("room", roomStr)

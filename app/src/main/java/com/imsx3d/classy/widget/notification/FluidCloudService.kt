@@ -88,16 +88,14 @@ class FluidCloudService : Service() {
             // 修复 P0: startForegroundService 启动后，即使决定立即停止也必须先
             // startForeground()，否则 Android 12+ 抛 ForegroundServiceDidNotStartInTimeException。
             // 用最小占位通知履行契约，随后移除。
-            if (android.os.Build.VERSION.SDK_INT >= 26) {
-                try {
-                    val placeholder = NotificationCompat.Builder(this, CourseNotificationScheduler.CHANNEL_FLUID)
-                        .setSmallIcon(R.drawable.ic_notification_time)
-                        .setContentTitle(courseName)
-                        .setPriority(NotificationCompat.PRIORITY_LOW)
-                        .build()
-                    startForeground(CourseNotificationScheduler.NOTIFY_BEFORE_CLASS_BASE, placeholder)
-                } catch (_: Throwable) {}
-            }
+            try {
+                val placeholder = NotificationCompat.Builder(this, CourseNotificationScheduler.CHANNEL_FLUID)
+                    .setSmallIcon(R.drawable.ic_notification_time)
+                    .setContentTitle(courseName)
+                    .setPriority(NotificationCompat.PRIORITY_LOW)
+                    .build()
+                startForeground(CourseNotificationScheduler.NOTIFY_BEFORE_CLASS_BASE, placeholder)
+            } catch (_: Throwable) {}
             androidx.core.app.NotificationManagerCompat.from(this)
                 .cancel(CourseNotificationScheduler.NOTIFY_BEFORE_CLASS_BASE)
             stopSelfCleanly("started after class end")
@@ -188,21 +186,9 @@ class FluidCloudService : Service() {
             channelId = CourseNotificationScheduler.CHANNEL_FLUID
         )
 
-        if (android.os.Build.VERSION.SDK_INT >= 26) {
-            // 前台服务路径: startForeground 本身不需要 POST_NOTIFICATIONS 运行时权限
-            startForeground(CourseNotificationScheduler.NOTIFY_BEFORE_CLASS_BASE, notification)
-            enteredForeground = true
-        } else {
-            // Lint MissingPermission: 前台服务由 startForegroundService 启动链路触发,
-            //   但 API<26 notify 分支仍需权限校验兜底(权限被拒时静默跳过, 不抛 SecurityException)
-            if (ContextCompat.checkSelfPermission(
-                    this, android.Manifest.permission.POST_NOTIFICATIONS
-                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            ) {
-                androidx.core.app.NotificationManagerCompat.from(this)
-                    .notify(CourseNotificationScheduler.NOTIFY_BEFORE_CLASS_BASE, notification)
-            }
-        }
+        // 前台服务路径: minSdk=26, startForeground 本身不需要 POST_NOTIFICATIONS 运行时权限
+        startForeground(CourseNotificationScheduler.NOTIFY_BEFORE_CLASS_BASE, notification)
+        enteredForeground = true
         android.util.Log.d(
             TAG,
             "updated course progress=${state.progress} notify=$notifyEpoch class=$classEpoch"
