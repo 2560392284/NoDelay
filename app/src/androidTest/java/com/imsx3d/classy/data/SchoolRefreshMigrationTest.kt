@@ -79,9 +79,14 @@ class SchoolRefreshMigrationTest {
             val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
                 .addMigrations(*ALL_MIGRATIONS).build()
             try {
-                    val migrated = db.openHelper.writableDatabase // Room validates the complete v10 schema.
-                    assertEquals(10, migrated.version)
+                    val migrated = db.openHelper.writableDatabase // Room validates the complete current schema.
+                    // Derive the expected version from the registered migration chain so this
+                    // stays correct across schema upgrades (was hardcoded to 10, broke at 17).
+                    assertEquals(ALL_MIGRATIONS.maxOf { it.endVersion }, migrated.version)
                     expected.forEach { (table, columns) ->
+                        // v15→v16 intentionally dropped import_drafts (direct-jwan module removed;
+                        // the table was never used). Do not assert its rows survive to current schema.
+                        if (table == "import_drafts") return@forEach
                         migrated.query("SELECT * FROM `$table`").use { cursor ->
                             assertTrue(cursor.moveToFirst())
                             columns.forEach { (column, value) ->

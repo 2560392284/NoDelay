@@ -1,14 +1,14 @@
 {
-  "versionCode": 20,
-  "versionName": "0.2.0",
+  "versionCode": 21,
+  "versionName": "0.2.1",
   "notes": {
     "zh": [
-      "修复了切换系统语言后，待办列表日期格式不会即时刷新的问题。",
-      "清理了冗余代码与未使用的资源文件，提升应用稳定性。"
+      "修复周视图桌面小组件的课程名居中设置在部分华为手机上报错、导致小组件刷新失败的问题。",
+      "同步数据迁移与分享功能的测试断言，适配华为系统对分享组件的改造。"
     ],
     "en": [
-      "Fixed an issue where todo date formats did not refresh immediately after changing the system language.",
-      "Removed redundant code and unused resources for improved stability."
+      "Fixed an issue where the week grid widget's course-title alignment failed on some Huawei devices.",
+      "Updated migration and sharing test assertions to accommodate Huawei's share chooser behavior."
     ]
   }
 }

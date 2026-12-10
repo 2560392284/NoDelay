@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 网格组件 · 课程名垂直居中版。
+     与 widget_weekgrid_block.xml 唯一差异：wg_blk_name 的 gravity 用 center。
+     存在意义：RemoteViews 不允许运行时 setGravity(int)（华为 EMUI 直接抛 ActionException），
+     故把"顶部对齐 / 垂直居中"两种状态各自固化到一份布局，创建 RemoteViews 时按偏好选，
+     完全不走被禁的方法。修改本文件时记得同步 widget_weekgrid_block.xml。 -->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wg_blk_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <!-- 高度来源：每节次一个共享行高占位格（工厂 addView），本块跨几节就塞几个 -->
+    <LinearLayout
+        android:id="@+id/wg_blk_sizer"
+        android:layout_width="1dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <ImageView
+        android:id="@+id/wg_blk_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_alignTop="@id/wg_blk_sizer"
+        android:layout_alignBottom="@id/wg_blk_sizer"
+        android:background="@drawable/widget_cell_single" />
+
+    <!-- One continuous indicator per course, including courses spanning multiple periods. -->
+    <ImageView
+        android:id="@+id/wg_blk_indicator"
+        android:layout_width="3dp"
+        android:layout_height="match_parent"
+        android:layout_alignTop="@id/wg_blk_sizer"
+        android:layout_alignBottom="@id/wg_blk_sizer"
+        android:layout_gravity="left"
+        android:layout_marginLeft="4dp"
+        android:layout_marginTop="7dp"
+        android:layout_marginBottom="7dp"
+        android:src="@drawable/widget_course_indicator"
+        android:scaleType="fitXY"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <!-- Flow layout reserves the real scaled room height instead of overlapping two layers. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_alignTop="@id/wg_blk_sizer"
+        android:layout_alignBottom="@id/wg_blk_sizer"
+        android:orientation="vertical"
+        android:paddingTop="3dp"
+        android:paddingBottom="3dp">
+        <TextView
+            android:id="@+id/wg_blk_name"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:maxLines="5"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:paddingStart="1dp"
+            android:paddingEnd="1dp"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/wg_blk_room"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:paddingTop="2dp"
+            android:textSize="8sp" />
+    </LinearLayout>
+</RelativeLayout>

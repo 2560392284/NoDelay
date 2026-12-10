@@ -32,8 +32,9 @@ android {
         // 0.1.7 = 底部 tabbar 重构（今日/课表/待办/番茄钟/我的）+ 待办与课程/番茄钟关联 + 番茄钟模块落地
         // 0.1.9 = 待办支持重复/四象限/标签，内置离线节假日数据，待办列表与编辑页交互重做
         // 0.2.0 = 修复切换系统语言后待办日期格式不刷新；清理冗余版本判断与未使用资源
-        versionCode = 20
-        versionName = "0.2.0"
+        // 0.2.1 = 修复周视图小组件课程名居中在华为 EMUI 上报错；同步迁移与分享测试断言
+        versionCode = 21
+        versionName = "0.2.1"
         vectorDrawables { useSupportLibrary = true }
         androidResources {
             localeFilters += listOf("zh-rCN", "en")

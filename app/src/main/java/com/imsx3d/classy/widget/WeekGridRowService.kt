@@ -154,7 +154,11 @@ class WeekGridRowFactory(
                 }
                 val span = course.step.coerceAtLeast(1)
                     .coerceAtMost(s.nodeCount - course.startNode + 1)
-                val block = RemoteViews(context.packageName, R.layout.widget_weekgrid_block)
+                // 课程名对齐由布局固化：RemoteViews 不允许运行时 setGravity(int)（华为 EMUI
+                // 会抛 ActionException），故"垂直居中 / 顶部对齐"各用一份布局，按偏好选择。
+                val blockLayout = if (AppPrefs.isCourseTitleCentered(context, widget = true))
+                    R.layout.widget_weekgrid_block_centered else R.layout.widget_weekgrid_block
+                val block = RemoteViews(context.packageName, blockLayout)
                 // 高度来源：块内塞 span 个 44dp 占位格
                 repeat(span) {
                     block.addView(R.id.wg_blk_sizer, RemoteViews(context.packageName, R.layout.widget_weekgrid_spacer))

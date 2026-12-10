@@ -43,7 +43,13 @@ class ShareResultFlowTest {
         result = ""
         shareText(success, "Synthetic schedule", "Round2", { result = it })
         assertEquals("Opening the chooser must not claim sharing succeeded", "", result)
-        assertEquals(Intent.ACTION_CHOOSER, success.chooser?.action)
+        // OEM ROMs (e.g. Huawei EMUI) rewrite Intent.ACTION_CHOOSER to their own action name,
+        // so assert the chooser wraps the intended send intent instead of its outer action.
+        @Suppress("DEPRECATION")
+        val wrapped = success.chooser?.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+        assertEquals(Intent.ACTION_SEND, wrapped?.action)
+        assertEquals("text/plain", wrapped?.type)
+        assertEquals("Round2", wrapped?.getStringExtra(Intent.EXTRA_SUBJECT))
     }
 
     @Test fun savedFileSurvivesShareFailureAndContainsExpectedContent() = runBlocking {
